@@ -1,0 +1,34 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.5'
+      - name: Syntax
+        run: |
+          node --check server.js
+          node --check store.js
+          node --check public/app.js
+      - name: Boot and answer
+        run: |
+          export VISOR_DATA="$RUNNER_TEMP/data"
+          export PORT=8799
+          export SYMBOLS_BASE=SPY
+          mkdir -p "$VISOR_DATA"
+          node server.js & echo $! > pid
+          for i in $(seq 1 30); do
+            if curl -sf "http://127.0.0.1:8799/api/symbols" > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf "http://127.0.0.1:8799/api/symbols" | head -c 200
+          curl -sf "http://127.0.0.1:8799/api/listas" | head -c 200
+          kill $(cat pid)

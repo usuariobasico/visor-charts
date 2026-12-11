@@ -1,82 +1,99 @@
-# Visor de gráficos
+# Visor — self-hosted market charts
 
-Visor de gráficos de acciones, cripto y futuros que corre en tu propia máquina.
-Sin cuenta, sin límites de dibujos, sin dependencias de Node: sólo `node` y un
-archivo SQLite que se crea solo.
+*Leer en [español](README.es.md).*
 
-Nació como reemplazo de las herramientas que te cobran por dibujar líneas. Hoy
-tiene tres partes: el **gráfico** (velas, indicadores, dibujos), una **portada de
-listas** que muestra en qué dirección se mueve cada sector y un **libro de
-operaciones** opcional para ver tu costo promedio sobre el gráfico.
+Charts for stocks, crypto and futures that run on your own machine. No account,
+no drawing limits, no Node dependencies: just `node` and a SQLite file that
+creates itself.
 
-![Portada de listas](docs/portada.png)
+It started as a replacement for tools that charge you per line drawn. Today it
+has three parts: the **chart** (candles, indicators, drawings), a **lists board**
+that shows which way each sector is moving, and an optional **trade log** that
+draws your average cost on the chart.
 
-## Qué trae
+![Lists board](docs/portada.png)
 
-**Gráfico**
-- Velas de 1h, 3h, 1d, 1s (semana), 1m (mes) y 1a (año); rangos de 3M a MAX.
-- Medias (5/10/20/30/50/60/100/200), TEMA 77, bandas, volumen y RSI 5/14/21.
-- Indicador **Konkorde** (Blai5) con patrones (primavera, arpón, pánico, espejo,
-  abrazo del oso) y carteles BULL/BEAR.
-- Indicador de **CCL implícito del CEDEAR**: compara el precio local del papel
-  contra el de Wall Street y muestra la brecha contra la mediana del mercado.
-- Dibujos ilimitados: tendencia, rayo, horizontal, vertical, caja, canal, fibo.
-  Se guardan por ticker y sobreviven al reinicio.
-- Pan y zoom **anclado al cursor**: la vela que tenés bajo el puntero se queda
-  donde está, no se escapa hacia la izquierda. Vista móvil y tema oscuro.
+![Demo](docs/visor-demo.gif)
 
-**Portada de listas**
-- Una tarjeta por sector con la variación **mediana** de día, 5 ruedas y 1 mes,
-  y una tira de papeles pintada según cuánto se movió cada uno.
-- Ordenar por día, 5 ruedas, 1 mes, capitalización, **volumen operado** o nombre.
-- Arrastrar listas y papeles a mano; el orden queda guardado en el servidor.
-- Listas de cripto y futuros incluidas, con el volumen pasado a dólares.
+## What you get
 
-**Datos**
-- Fuente primaria StockAnalysis, después Nasdaq y como respaldo Yahoo Finance.
-- Caché en SQLite (`data/velas.db`): cada ticker se baja una vez y se actualiza
-  sólo la rueda que falta.
-- Cripto y futuros se piden siempre a Yahoo, que es la única fuente con volumen
-  confiable para esos instrumentos.
+**Chart**
+- Candles for 1h, 3h, 1d, 1w, 1M and 1y; ranges from 3M to MAX.
+- Moving averages, TEMA 77, bands, volume and RSI 5/14/21.
+- **Konkorde** (Blai5) indicator with its patterns (spring, harpoon, panic,
+  mirror, bear hug) and BULL/BEAR tags.
+- **Implied CEDEAR dollar**: compares the local price of an Argentine depositary
+  receipt against the underlying in New York and shows the gap versus the market
+  median. Nothing else open source does this.
+- Unlimited drawings: trend line, ray, horizontal, vertical, box, channel,
+  Fibonacci. Saved per ticker and kept across restarts.
+- Pan and **cursor-anchored zoom**: the candle under your pointer stays where it
+  is instead of sliding left. Mobile view and dark theme.
 
-## Arrancar
+**Lists board**
+- One card per sector with the **median** move over the day, 5 sessions and one
+  month, plus a strip of tickers coloured by how much each one moved.
+- Sort by day, 5 sessions, month, market cap, **traded volume** or name.
+- Drag lists and tickers around; the order is stored on the server.
+- Crypto and futures lists included, with volume converted to dollars.
 
-Requiere **Node 22.5 o superior** (usa `node:sqlite`, sin compilar nada).
+**Data**
+- Primary source StockAnalysis, then Nasdaq, with Yahoo Finance as fallback.
+- SQLite cache (`data/velas.db`): each ticker is downloaded once, then only the
+  missing sessions are refreshed.
+- Crypto and futures always come from Yahoo, the only source with reliable
+  volume for those instruments.
+
+## Run it
+
+Needs **Node 22.5+** (uses `node:sqlite`, so nothing to compile).
 
 ```bash
-git clone https://github.com/USUARIO/visor-charts.git
+git clone https://github.com/usuariobasico/visor-charts.git
 cd visor-charts
 npm start
 # http://localhost:8787
 ```
 
-La primera vez se copia `data/watchlists.example.json` a `data/watchlists.json`
-con doce listas de ejemplo. Editalas desde la portada, no hace falta tocar código.
+On first run `data/watchlists.example.json` is copied to
+`data/watchlists.json` with twelve example lists. Edit them from the board; no
+code needed.
 
-### Configuración
+### Docker
 
-Todo por variables de entorno (ver `.env.example`):
+```bash
+docker compose up -d
+# http://127.0.0.1:3000
+```
 
-| Variable | Para qué |
+The image adds `python3` and `yfinance`, which the server uses for hourly bars,
+CEDEAR prices in pesos and the earnings calendar. Data lives in the
+`visor-data` volume — delete it and the app rebuilds its cache.
+
+### Configuration
+
+Everything through environment variables (see `.env.example`):
+
+| Variable | What for |
 |---|---|
-| `PORT` | puerto HTTP (8787) |
-| `VISOR_DATA` | carpeta de datos: velas, dibujos, caché, listas |
-| `LISTAS_FILE` | JSON de listas de seguimiento |
-| `MONITOR_API` | opcional: monitor propio que exponga `/api/data` |
-| `CARTERA_API` / `CARTERA_DATA` | opcional: libro de operaciones y ratios de CEDEARs |
-| `SEC_UA` | contacto para las consultas a SEC EDGAR |
+| `PORT` | HTTP port (8787) |
+| `VISOR_DATA` | data folder: bars, drawings, cache, lists |
+| `LISTAS_FILE` | watchlist JSON |
+| `MONITOR_API` | optional: your own price monitor exposing `/api/data` |
+| `CARTERA_API` / `CARTERA_DATA` | optional: trade log and CEDEAR ratios |
+| `SEC_UA` | contact string for SEC EDGAR requests |
 
-Sin `MONITOR_API` ni `CARTERA_API` el visor funciona igual: la portada calcula
-las variaciones con las velas guardadas y el libro de operaciones queda vacío.
+Without `MONITOR_API` or `CARTERA_API` the app still works: the board computes
+moves from the stored bars and the trade log stays empty.
 
-### Servicio (systemd de usuario)
+### systemd (user service)
 
 ```ini
 [Unit]
-Description=Visor de graficos
+Description=Visor charts
 
 [Service]
-ExecStart=/usr/bin/node /ruta/visor-charts/server.js
+ExecStart=/usr/bin/node /path/visor-charts/server.js
 Restart=always
 Environment=PORT=8787
 
@@ -84,31 +101,36 @@ Environment=PORT=8787
 WantedBy=default.target
 ```
 
-## Cómo está armado
+## How it is built
 
 ```
-server.js          servidor HTTP, fuentes de datos, endpoints, dibujos
-store.js           SQLite de velas (node:sqlite) y cálculos de ventanas/volumen
-public/            front: index.html, app.js, styles.css (sin build, sin framework)
-python/            bajadas auxiliares de intraday y earnings
+server.js          HTTP server, data sources, endpoints, drawings
+store.js           SQLite bar store (node:sqlite) and window/volume math
+public/            front end: index.html, app.js, styles.css (no build, no framework)
+python/            helper fetchers for intraday bars and earnings
 ```
 
-El front no tiene bundler: se sirve tal cual. Los gráficos se dibujan con
-[KLineChart](https://github.com/klinecharts/KLineChart) (incluido en `public/`).
+The front end has no bundler: it is served as-is. Charts are drawn with
+[KLineChart](https://github.com/klinecharts/KLineChart), vendored in `public/`.
 
-## Limitaciones conocidas
+## Known limitations
 
-- Yahoo tiene series de volumen rotas para algunos futuros (plata, cobre,
-  platino): el visor detecta la inconsistencia y muestra sólo el día.
-- No hay autenticación: está pensado para correr en localhost o en tu red. Si lo
-  exponés a internet, ponelo detrás de un proxy con contraseña.
-- Sin tests automáticos. Las pruebas se hacen a mano contra datos reales.
+- Yahoo has broken volume series for some futures (silver, copper, platinum):
+  the app detects the inconsistency and shows the day only.
+- No authentication: it is meant for localhost or your LAN. If you expose it to
+  the internet, put it behind a proxy with a password.
+- No automated tests. Checks are done by hand against real data.
 
-## Aviso
+## Contributing
 
-Los datos vienen de fuentes públicas y gratuitas (Yahoo, Nasdaq, StockAnalysis,
-SEC) que pueden cambiar o romperse sin aviso. No es asesoramiento financiero.
+Issues and pull requests are welcome. See `CONTRIBUTING.md`; the roadmap,
+including user-defined indicators and drawing tools, is in `ROADMAP.md`.
 
-## Licencia
+## Disclaimer
+
+Data comes from free public sources (Yahoo, Nasdaq, StockAnalysis, SEC) that may
+change or break without notice. Not investment advice.
+
+## License
 
 MIT.
