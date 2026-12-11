@@ -1,0 +1,14 @@
+# datos locales: velas, caché, dibujos, operaciones
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/cache/
+data/drawings/
+data/intradia/
+data/ops.json
+data/watchlists.json
+
+node_modules/
+.env
+*.bak*
+*.log

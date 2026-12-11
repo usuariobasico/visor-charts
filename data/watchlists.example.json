@@ -1,0 +1,166 @@
+{
+  "updatedAt": "2026-01-01T00:00:00.000Z",
+  "listas": [
+    {
+      "id": "lista-megacaps",
+      "nombre": "Megacaps",
+      "abierta": true,
+      "simbolos": [
+        "AAPL",
+        "MSFT",
+        "NVDA",
+        "AMZN",
+        "GOOGL",
+        "META",
+        "TSLA"
+      ]
+    },
+    {
+      "id": "lista-semis",
+      "nombre": "Semis",
+      "abierta": true,
+      "simbolos": [
+        "NVDA",
+        "AMD",
+        "MU",
+        "AVGO",
+        "TSM",
+        "ASML",
+        "INTC",
+        "QCOM"
+      ]
+    },
+    {
+      "id": "lista-software",
+      "nombre": "Software",
+      "abierta": true,
+      "simbolos": [
+        "MSFT",
+        "ADBE",
+        "CRM",
+        "NOW",
+        "PANW",
+        "INTU",
+        "SNOW"
+      ]
+    },
+    {
+      "id": "lista-ia",
+      "nombre": "IA",
+      "abierta": true,
+      "simbolos": [
+        "NVDA",
+        "GOOGL",
+        "META",
+        "PLTR",
+        "MSFT",
+        "AMD",
+        "CRWV"
+      ]
+    },
+    {
+      "id": "lista-finanzas",
+      "nombre": "Finanzas",
+      "abierta": true,
+      "simbolos": [
+        "JPM",
+        "BAC",
+        "GS",
+        "V",
+        "MA",
+        "SCHW"
+      ]
+    },
+    {
+      "id": "lista-salud",
+      "nombre": "Salud",
+      "abierta": true,
+      "simbolos": [
+        "LLY",
+        "UNH",
+        "JNJ",
+        "PFE",
+        "ISRG",
+        "MRK"
+      ]
+    },
+    {
+      "id": "lista-consumo",
+      "nombre": "Consumo",
+      "abierta": true,
+      "simbolos": [
+        "AMZN",
+        "COST",
+        "WMT",
+        "KO",
+        "PEP",
+        "NKE"
+      ]
+    },
+    {
+      "id": "lista-energia",
+      "nombre": "Energía",
+      "abierta": true,
+      "simbolos": [
+        "XOM",
+        "CVX",
+        "COP",
+        "SLB",
+        "OXY"
+      ]
+    },
+    {
+      "id": "lista-industria",
+      "nombre": "Industria",
+      "abierta": true,
+      "simbolos": [
+        "CAT",
+        "DE",
+        "GE",
+        "BA",
+        "HON"
+      ]
+    },
+    {
+      "id": "lista-etf",
+      "nombre": "ETF",
+      "abierta": true,
+      "simbolos": [
+        "SPY",
+        "QQQ",
+        "IWM",
+        "DIA",
+        "GLD"
+      ]
+    },
+    {
+      "id": "lista-cripto",
+      "nombre": "Cripto",
+      "abierta": true,
+      "solo_visor": true,
+      "simbolos": [
+        "BTC-USD",
+        "ETH-USD",
+        "SOL-USD",
+        "XRP-USD",
+        "BNB-USD",
+        "DOGE-USD"
+      ]
+    },
+    {
+      "id": "lista-commodities",
+      "nombre": "Commodities",
+      "abierta": true,
+      "solo_visor": true,
+      "simbolos": [
+        "GC=F",
+        "SI=F",
+        "HG=F",
+        "CL=F",
+        "NG=F",
+        "ZS=F",
+        "ZC=F"
+      ]
+    }
+  ]
+}
