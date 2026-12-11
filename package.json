@@ -1,6 +1,6 @@
 {
   "name": "visor-charts",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Visor de gráficos local-first: velas, indicadores, dibujos ilimitados y portada de listas por sector",
   "main": "server.js",

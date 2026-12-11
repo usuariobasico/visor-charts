@@ -22,7 +22,8 @@ operaciones** opcional para ver tu costo promedio sobre el gráfico.
   contra el de Wall Street y muestra la brecha contra la mediana del mercado.
 - Dibujos ilimitados: tendencia, rayo, horizontal, vertical, caja, canal, fibo.
   Se guardan por ticker y sobreviven al reinicio.
-- Pan y zoom, vista móvil, tema oscuro.
+- Pan y zoom **anclado al cursor**: la vela que tenés bajo el puntero se queda
+  donde está, no se escapa hacia la izquierda. Vista móvil y tema oscuro.
 
 **Portada de listas**
 - Una tarjeta por sector con la variación **mediana** de día, 5 ruedas y 1 mes,
@@ -97,8 +98,6 @@ El front no tiene bundler: se sirve tal cual. Los gráficos se dibujan con
 
 ## Limitaciones conocidas
 
-- Al hacer zoom con la rueda, la ventana se agranda hacia la izquierda en vez de
-  quedar centrada bajo el cursor. Es lo primero de la lista para arreglar.
 - Yahoo tiene series de volumen rotas para algunos futuros (plata, cobre,
   platino): el visor detecta la inconsistencia y muestra sólo el día.
 - No hay autenticación: está pensado para correr en localhost o en tu red. Si lo
