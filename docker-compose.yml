@@ -1,0 +1,19 @@
+services:
+  visor:
+    build: .
+    image: visor-charts:local
+    container_name: visor-charts
+    ports:
+      # 127.0.0.1 = sólo esta máquina. Cambiar a "3000:3000" para la red local.
+      - "127.0.0.1:3000:3000"
+    environment:
+      PORT: 3000
+      TZ: America/Argentina/Buenos_Aires
+      # Lista inicial de tickers separada por comas.
+      SYMBOLS_BASE: SPY,AAPL,MSFT,NVDA,GOOGL,AMZN,META,TSLA
+    volumes:
+      - visor-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  visor-data:
