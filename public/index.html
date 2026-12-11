@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Visor propio — charts</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <button class="tool ini-btn" id="btnInicio" title="Inicio · todas las listas de un vistazo" aria-label="Inicio"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></button>
+    <div class="picker" id="picker">
+      <button class="picker-btn" id="pickerBtn" aria-haspopup="listbox" aria-expanded="false" title="Buscar un ticker">
+        <img class="pk-logo" id="pickerLogo" alt="" hidden />
+        <span class="picker-lbl" id="pickerLbl">SPY</span>
+        <span class="pk-name" id="pickerName"></span>
+        <span class="picker-caret">▾</span>
+      </button>
+      <div class="picker-pop" id="pickerPop" hidden>
+        <input id="pickerSearch" class="picker-search" type="search" placeholder="Buscar ticker…" autocomplete="off" spellcheck="false" />
+        <ul class="picker-list" id="pickerList" role="listbox" aria-label="Tickers"></ul>
+        <div class="picker-vacio" id="pickerVacio" hidden>Sin resultados</div>
+        <div class="picker-foot"><button type="button" id="nuevaLista" title="Crear una lista de seguimiento">＋ Nueva lista</button></div>
+      </div>
+    </div>
+    <div class="quote" id="quote">—</div>
+    <div class="pos" id="pos" hidden></div>
+  <div id="toast" hidden></div>
+  <div class="toolbar">
+    <div class="menu" data-menu>
+      <button class="menu-btn" id="menu-dibujo" aria-haspopup="true" aria-expanded="false" title="Herramientas de dibujo"><span class="mico">✏️</span><span class="menu-txt">Dibujo</span><span class="caret">▾</span></button>
+      <div class="menu-pop" hidden>
+        <div class="menu-tit">Dibujar sobre el precio</div>
+        <div class="menu-grid">
+          <button class="tool menu-item" data-overlay="segment" title="Línea de tendencia"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3"/></svg><span>Tendencia</span></button>
+          <button class="tool menu-item" data-overlay="rayLine" title="Rayo"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3"/><path d="M8.5 3h4.5v4.5"/></svg><span>Rayo</span></button>
+          <button class="tool menu-item" data-overlay="horizontalStraightLine" title="Línea horizontal"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11"/></svg><span>Horizontal</span></button>
+          <button class="tool menu-item" data-overlay="verticalStraightLine" title="Línea vertical"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v11"/></svg><span>Vertical</span></button>
+          <button class="tool menu-item" data-overlay="box" title="Caja / zona"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="2.8" y="4.4" width="10.4" height="7.2" rx="1"/></svg><span>Caja</span></button>
+          <button class="tool menu-item" data-overlay="parallelStraightLine" title="Canal"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11 9.5 4"/><path d="M6.5 13 13.5 6"/></svg><span>Canal</span></button>
+          <button class="tool menu-item" data-overlay="priceChannelLine" title="Canal de precio"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11 9.5 4"/><path d="M6.5 13 13.5 6" stroke-dasharray="2 2"/></svg><span>Canal precio</span></button>
+          <button class="tool menu-item" data-overlay="fibonacciLine" title="Retroceso de Fibonacci"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.6h11"/><path d="M2.5 8h7.5"/><path d="M2.5 12.4h10"/></svg><span>Fibonacci</span></button>
+          <button class="tool menu-item" data-overlay="priceLine" title="Línea de precio"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11"/><rect x="6" y="6.2" width="4" height="3.6" rx=".8"/></svg><span>Precio</span></button>
+        </div>
+        <div class="menu-tit">Ayudas</div>
+        <div class="menu-grid menu-grid-3">
+          <button class="tool menu-item" id="iman" title="Imán: pega los dibujos a la apertura, máximo, mínimo o cierre de la vela. Click = suave, fuerte, apagado."><span class="ico">🧲</span><span class="lbl">Imán</span></button>
+          <button class="tool menu-item" id="medir" title="Regla: arrastrá de un punto a otro"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="1.6" y="6" width="12.8" height="4" rx="1"/><path d="M4.4 6v1.6"/><path d="M6.8 6v2.6"/><path d="M9.2 6v1.6"/><path d="M11.6 6v2.6"/></svg><span>Regla</span></button>
+          <button class="tool menu-item" id="shot" title="Guardar el gráfico como imagen PNG"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.6h2.4l1-1.6h5.2l1 1.6H14v7H2z"/><circle cx="8" cy="9" r="2.2"/></svg><span>Captura</span></button>
+        </div>
+        <div class="menu-tit">Editar</div>
+        <div class="menu-grid menu-grid-3">
+          <button class="tool menu-item" id="undo" title="Deshacer último dibujo"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 4.6H10a3.6 3.6 0 0 1 0 7.2H6.4"/><path d="M8.2 2.2 5.6 4.6 8.2 7"/></svg><span>Deshacer</span></button>
+          <button class="tool menu-item" id="redo" title="Rehacer"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 4.6H6a3.6 3.6 0 0 0 0 7.2h3.6"/><path d="M7.8 2.2 10.4 4.6 7.8 7"/></svg><span>Rehacer</span></button>
+          <button class="tool menu-item danger" id="clear" title="Borrar todos los dibujos de este ticker"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 5h9.2"/><path d="M6.6 5V3.4h2.8V5"/><path d="M5 5l.55 7.6h4.9L11 5"/></svg><span>Borrar todo</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="menu" data-menu>
+      <button class="menu-btn" id="menu-indicadores" aria-haspopup="true" aria-expanded="false" title="Indicadores técnicos"><span class="mico">📊</span><span class="menu-txt">Indicadores</span><span class="caret">▾</span></button>
+      <div class="menu-pop" hidden>
+        <label class="toggle"><input type="checkbox" id="tMA" checked /> Medias (TEMA 23/77 · EMA 50/200)</label>
+        <label class="toggle"><input type="checkbox" id="tRSI" checked /> RSI 5/14/21</label>
+        <label class="toggle"><input type="checkbox" id="tMacd" /> MACD 12/26/9</label>
+        <label class="toggle"><input type="checkbox" id="tKoncorde" /> Konkorde (manos fuertes / débiles)</label>
+        <label class="toggle" title="Dólar implícito del CEDEAR: precio en pesos × ratio ÷ precio de la acción en dólares"><input type="checkbox" id="tCCL" /> CCL del CEDEAR</label>
+        <div class="menu-tit" id="cclInfo">—</div>
+      </div>
+    </div>
+
+    <div class="menu" data-menu>
+      <button class="menu-btn" id="menu-senales" aria-haspopup="true" aria-expanded="false" title="Marcas de señal sobre el precio"><span class="mico">🎯</span><span class="menu-txt">Señales</span><span class="caret">▾</span></button>
+      <div class="menu-pop" hidden>
+        <label class="toggle" title="Espejo, Primavera, Arpón, Pánico y Abrazo del oso"><input type="checkbox" id="tPatrones" checked /> Patrones de Konkorde</label>
+        <label class="toggle" title="BULL cuando RSI5 &lt; 25 y RSI14 &lt; 30; BEAR cuando RSI5 &gt; 75 y RSI14 &gt; 70"><input type="checkbox" id="tSenales" checked /> RSI (BULL / BEAR)</label>
+        <label class="toggle" title="Líneas verticales en las fechas de presentación de resultados"><input type="checkbox" id="tEarnings" checked /> Fechas de earnings</label>
+        <div class="menu-tit" id="earnInfo">—</div>
+      </div>
+    </div>
+
+    <div class="menu" data-menu>
+      <button class="menu-btn" id="menu-ops" aria-haspopup="true" aria-expanded="false" title="Tus operaciones y tu PPC"><span class="mico">💰</span><span class="menu-txt">Operaciones</span><span class="caret">▾</span></button>
+      <div class="menu-pop" hidden>
+        <label class="toggle" title="Marca con $ verde las compras y $ rojo las ventas"><input type="checkbox" id="tOps" checked /> Mis compras y ventas ($)</label>
+        <label class="toggle" title="Línea punteada con tu precio promedio de compra (PPC)"><input type="checkbox" id="tCosto" checked /> Mi PPC</label>
+        <button class="menu-item menu-full" id="opVista" title="Todas tus operaciones, con PPC, días de tenencia y resultado">
+          <span class="ico">🧾</span><span>Visor de operaciones</span>
+        </button>
+        <div class="menu-tit">Comparar</div>
+        <div class="menu-row">
+          <button class="tool menu-item" id="comparar" title="Superponer un índice, base 100"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.5V3"/><path d="M2.5 12.5h11"/><path d="M4.6 9.8 7.4 6.6 10 8.6 13 4.4"/></svg><span>Comparar con</span></button>
+          <select class="ref" id="ref" title="Contra qué índice comparar" aria-label="Índice de comparación"><option>SPY</option><option>QQQ</option><option>IWM</option><option>DIA</option></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="menu" data-menu id="menuPatrones">
+      <button class="menu-btn" id="menu-patrones" aria-haspopup="true" aria-expanded="false" title="Qué significa cada marca de Konkorde"><span class="mico">❓</span></button>
+      <div class="menu-pop" hidden>
+        <div class="menu-tit">Patrones de Konkorde</div>
+        <div id="leyendaPatrones" class="leyenda-patrones">
+<span><i style="background:#3fbf7f"></i>Primavera (compra)</span>
+    <span><i style="background:#2fb6c4"></i>Espejo (piso)</span>
+    <span><i style="background:#9a86e0"></i>Arpón (compra fuerte)</span>
+    <span><i style="background:#e05a5a"></i>Pánico (venta)</span>
+    <span><i style="background:#e0954a"></i>Abrazo del oso (techo)</span>
+    <span id="patronUltimo" class="patron-ult"></span>
+        </div>
+      </div>
+    </div>
+
+    <span class="sep"></span>
+    <button class="tool" id="shot-top" data-tip="Captura PNG" title="Guardar el gráfico como imagen (PNG)" aria-label="Captura"><svg class="ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.6h2.4l1-1.6h5.2l1 1.6H14v7H2z"/><circle cx="8" cy="9" r="2.2"/></svg></button>
+    <button class="tool iman-chip" id="imanChip" data-modo="0" title="Imán apagado: click para imán suave, después fuerte."><span class="ico">🧲</span><span class="chip-lbl">off</span></button>
+  </div>
+
+    <!-- a la derecha: nombre de la app, versión y logo -->
+    <div class="brand"><span class="brand-name">Visor</span><span class="brand-ver" title="Versión del visor">v1.2.0</span><span class="brand-ico">📈</span></div>
+  </header>
+
+  <div id="chartwrap" class="chartwrap">
+    <div id="chart" class="chart"></div>
+    <canvas id="regla" class="regla" hidden></canvas>
+    <canvas id="miracv" class="regla" hidden></canvas>
+    <button id="miraX" class="mira-x" hidden title="Cancelar el dibujo y salir del cursor">✕</button>
+  </div>
+
+  <section id="inicio" class="inicio" hidden>
+    <div class="ini-head">
+      <div class="ini-title">
+        <h1>Listas</h1>
+        <p id="iniSub">Variación mediana de cada lista · día, 5 ruedas y 1 mes</p>
+      </div>
+      <div class="ini-ctrl">
+        <button id="iniCerrar" class="ini-x" title="Volver al gráfico">✕</button>
+      </div>
+    </div>
+    <div class="ini-sorts">
+      <div class="ini-sortrow">
+        <span class="sr-lbl">Listas</span>
+        <div class="sr-chips" id="sortListas"></div>
+      </div>
+      <div class="ini-sortrow">
+        <span class="sr-lbl">Papeles</span>
+        <div class="sr-chips" id="sortPapeles"></div>
+      </div>
+    </div>
+    <div id="iniGlobal" class="ini-global"></div>
+    <div id="iniGrid" class="ini-grid"></div>
+    <div class="ini-pie" id="iniPie"></div>
+  </section>
+
+  <div id="editor" class="editor" hidden>
+    <div class="editor-head">
+      <span id="editor-title">Dibujo</span>
+      <button class="editor-x" id="editor-close" title="Cerrar">✕</button>
+    </div>
+    <div class="editor-row">
+      <span class="editor-lbl">Color</span>
+      <div class="swatches" id="editor-colors">
+        <button data-color="#f0b90b" style="--c:#f0b90b"></button>
+        <button data-color="#4a9eff" style="--c:#4a9eff"></button>
+        <button data-color="#26a69a" style="--c:#26a69a"></button>
+        <button data-color="#ef5350" style="--c:#ef5350"></button>
+        <button data-color="#e6e9ef" style="--c:#e6e9ef"></button>
+        <button data-color="#b388ff" style="--c:#b388ff"></button>
+      </div>
+    </div>
+    <div class="editor-row">
+      <span class="editor-lbl">Línea</span>
+      <div class="seg-btns" id="editor-styles">
+        <button data-style="solid" title="Sólida"><svg viewBox="0 0 24 10"><line x1="2" y1="5" x2="22" y2="5" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button data-style="dashed" title="Guiones"><svg viewBox="0 0 24 10"><line x1="2" y1="5" x2="22" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4"/></svg></button>
+        <button data-style="dotted" title="Puntos"><svg viewBox="0 0 24 10"><line x1="2" y1="5" x2="22" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="2 3"/></svg></button>
+      </div>
+    </div>
+    <div class="editor-row">
+      <span class="editor-lbl">Grosor</span>
+      <div class="seg-btns" id="editor-widths">
+        <button data-width="1">1</button>
+        <button data-width="2">2</button>
+        <button data-width="3">3</button>
+        <button data-width="4">4</button>
+      </div>
+    </div>
+    <div class="editor-row">
+      <button class="editor-del" id="editor-del">🗑 Borrar este dibujo</button>
+    </div>
+  </div>
+
+  <footer class="bottombar">
+    <div class="bb-row">
+      <div class="bb-grupo">
+        <span class="bb-lbl">Período</span>
+        <nav class="ranges" id="ranges"></nav>
+      </div>
+      <div class="bb-grupo bb-tf">
+        <span class="bb-lbl">Velas</span>
+        <nav class="timeframes" id="timeframes"></nav>
+      </div>
+      <div class="bb-grupo bb-vista">
+        <span class="bb-lbl">Vista</span>
+        <nav class="ranges" id="vista-btns">
+          <button id="btn-zoom-out" title="Alejar (rueda del mouse)">－</button>
+          <button id="btn-zoom-reset" title="Volver al tamaño del período (doble clic en el gráfico)">⟲</button>
+          <button id="btn-zoom-in" title="Acercar (rueda del mouse)">＋</button>
+        </nav>
+      </div>
+    </div>
+    <div class="status" id="status">—</div>
+  </footer>
+
+  <script src="klinecharts.min.js"></script>
+  <script src="app.js?v=20261209-listas2"></script>
+
+  <div class="modal" id="listaModal" hidden>
+    <div class="modal-box lm-box" role="dialog" aria-modal="true" aria-labelledby="lmTit">
+      <header class="modal-head">
+        <h2 id="lmTit">Editar lista</h2>
+        <span class="modal-sub" id="lmSub">—</span>
+        <button class="modal-x" id="lmClose" title="Cerrar (Escape)" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="lm-body">
+        <label class="lm-lbl">Nombre de la lista
+          <input id="lmNombre" type="text" maxlength="40" spellcheck="false" autocomplete="off" />
+        </label>
+        <div class="lm-add">
+          <label class="lm-lbl">Agregar ticker
+            <input id="lmBuscar" type="text" placeholder="Ticker o empresa (ej. NVDA, Nvidia)…" autocomplete="off" spellcheck="false" />
+          </label>
+          <div class="lm-sug" id="lmSug" hidden></div>
+        </div>
+        <div class="lm-lbl lm-lbl-chips">Tickers de la lista <span id="lmCount">0</span></div>
+        <div class="lm-chips" id="lmChips"></div>
+      </div>
+      <footer class="lm-foot">
+        <button id="lmBorrar" class="lm-danger">Borrar lista</button>
+        <button id="lmListo" class="lm-ok">Listo</button>
+      </footer>
+    </div>
+  </div>
+
+  <div class="modal" id="opsModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="opsTit">
+      <header class="modal-head">
+        <h2 id="opsTit">Mis operaciones</h2>
+        <span class="modal-sub" id="opsSub">—</span>
+        <button class="modal-x" id="opsClose" title="Cerrar (Escape)" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="ops-cards" id="opsCards"></div>
+      <div class="ops-bar">
+        <input id="opsFiltro" class="ops-filtro" type="search" placeholder="Todos los tickers…" autocomplete="off" spellcheck="false" />
+        <div class="ops-tabs" id="opsTabs">
+          <button data-vista="ticker" class="active">Por ticker</button>
+          <button data-vista="op">Por operación</button>
+        </div>
+        <button class="ops-nueva" id="opsNueva" title="Cargar una operación a mano">+ Nueva</button>
+      </div>
+      <div class="ops-scope" id="opsScope"></div>
+      <div class="ops-tabla-wrap" id="opsWrap">
+        <table class="ops-tabla" id="opsTabla"></table>
+      </div>
+      <div class="ops-pie" id="opsPie"></div>
+
+      <form class="ops-form" id="opsForm" hidden>
+        <h3 id="opsFormTit">Nueva operación</h3>
+        <div class="ops-form-grid">
+          <label>Ticker<input id="fTicker" name="ticker" type="text" maxlength="12" placeholder="MU" autocomplete="off" spellcheck="false" /></label>
+          <label>Fecha<input id="fFecha" name="fecha" type="date" /></label>
+          <label>Tipo
+            <select id="fTipo" name="tipo">
+              <option value="compra">Compra</option>
+              <option value="venta">Venta</option>
+            </select>
+          </label>
+          <label>Cantidad<input id="fCantidad" name="cantidad" type="number" step="any" min="0" inputmode="decimal" /></label>
+          <label class="ancho">Precio en dólares <span class="ops-hint">por unidad (acción o CEDEAR)</span>
+            <input id="fPrecio" name="precio_usd" type="number" step="any" min="0" inputmode="decimal" />
+          </label>
+        </div>
+        <div class="ops-form-total" id="fTotal">—</div>
+        <div class="ops-form-msg" id="fMsg"></div>
+        <div class="ops-form-botones">
+          <button type="button" class="btn-sec" id="fCancelar">Cancelar</button>
+          <button type="button" class="btn-peligro" id="fBorrar" hidden>Eliminar</button>
+          <button type="submit" class="btn-prim" id="fGuardar">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
