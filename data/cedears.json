@@ -1,0 +1,4161 @@
+{
+ "fuente": "BYMA — CEDEARs negociables (tabla del 16/09/2026) + ADRs argentinos",
+ "nota": "ratio a:b = a CEDEARs equivalen a b acciones subyacentes. \"usa\" es el ticker para Yahoo Finance. Tabla pública de BYMA; ver README para refrescarla.",
+ "actualizado": "2026-12-11",
+ "cedears": {
+  "AABA": {
+   "usa": "AABA",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Altaba Inc.",
+   "divergente": false
+  },
+  "AAL": {
+   "usa": "AAL",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "American Airlines Group Inc",
+   "divergente": false
+  },
+  "AAP": {
+   "usa": "AAP",
+   "ratio": "14:1",
+   "ratio_a": 14,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Advanced Auto Parts Inc",
+   "divergente": false
+  },
+  "AAPL": {
+   "usa": "AAPL",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Apple Inc.",
+   "divergente": false
+  },
+  "ABBV": {
+   "usa": "ABBV",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "AbbVie Inc.",
+   "divergente": false
+  },
+  "ABEV": {
+   "usa": "ABEV",
+   "ratio": "1:3",
+   "ratio_a": 1,
+   "ratio_b": 3,
+   "mercado": "NASDAQ",
+   "nombre": "Ambev S.A.",
+   "divergente": false
+  },
+  "ABEV3": {
+   "usa": "ABEV3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Ambev S.A.",
+   "divergente": false
+  },
+  "ABNB": {
+   "usa": "ABNB",
+   "ratio": "15:1",
+   "ratio_a": 15,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "Airbnb Inc",
+   "divergente": false
+  },
+  "ABT": {
+   "usa": "ABT",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Abbott Labs",
+   "divergente": false
+  },
+  "ACN": {
+   "usa": "ACN",
+   "ratio": "75:1",
+   "ratio_a": 75,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Accenture",
+   "divergente": false
+  },
+  "ACWI": {
+   "usa": "ACWI",
+   "ratio": "26:1",
+   "ratio_a": 26,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "iShares MSCI ACWI ETF",
+   "divergente": false
+  },
+  "ADBE": {
+   "usa": "ADBE",
+   "ratio": "44:1",
+   "ratio_a": 44,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Adobe Systems Incorporated",
+   "divergente": false
+  },
+  "ADGO": {
+   "usa": "ADGO",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Adecoagro S.A.",
+   "divergente": false
+  },
+  "ADI": {
+   "usa": "ADI",
+   "ratio": "15:1",
+   "ratio_a": 15,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Analog Devices",
+   "divergente": false
+  },
+  "ADP": {
+   "usa": "ADP",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Automatic Data Processing Inc.",
+   "divergente": false
+  },
+  "ADS": {
+   "usa": "ADS",
+   "ratio": "22:1",
+   "ratio_a": 22,
+   "ratio_b": 1,
+   "mercado": "XETRA",
+   "nombre": "Adidas AG",
+   "divergente": false
+  },
+  "AEG": {
+   "usa": "AEG",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Aegon N.V.",
+   "divergente": false
+  },
+  "AEM": {
+   "usa": "AEM",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Agnico Eagle Mines Limited",
+   "divergente": false
+  },
+  "AI": {
+   "usa": "AI",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "C3.AI INC",
+   "divergente": false
+  },
+  "AIG": {
+   "usa": "AIG",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "American International Group (AIG)",
+   "divergente": false
+  },
+  "AKO.B": {
+   "usa": "AKO-B",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Embotelladora Andina S.A.",
+   "divergente": true
+  },
+  "ALAB": {
+   "usa": "ALAB",
+   "ratio": "44:1",
+   "ratio_a": 44,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Astera Labs Inc",
+   "divergente": false
+  },
+  "AMAT": {
+   "usa": "AMAT",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Applied Materials Inc.",
+   "divergente": false
+  },
+  "AMD": {
+   "usa": "AMD",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Advanced Micro Devices, Inc.",
+   "divergente": false
+  },
+  "AMGN": {
+   "usa": "AMGN",
+   "ratio": "30:1",
+   "ratio_a": 30,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Amgen Inc.",
+   "divergente": false
+  },
+  "AMX": {
+   "usa": "AMX",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "America Movil",
+   "divergente": false
+  },
+  "AMZN": {
+   "usa": "AMZN",
+   "ratio": "144:1",
+   "ratio_a": 144,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Amazon.Com, Inc.",
+   "divergente": false
+  },
+  "ANET": {
+   "usa": "ANET",
+   "ratio": "29:1",
+   "ratio_a": 29,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Arista Networks Inc.",
+   "divergente": false
+  },
+  "ANF": {
+   "usa": "ANF",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Abercrombie & Fitch Co",
+   "divergente": false
+  },
+  "AOCA": {
+   "usa": "ACH",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Aluminum Corp Of China",
+   "divergente": true
+  },
+  "ARCO": {
+   "usa": "ARCO",
+   "ratio": "1:2",
+   "ratio_a": 1,
+   "ratio_b": 2,
+   "mercado": "NYSE",
+   "nombre": "Arcos Dorados Holdings Inc.",
+   "divergente": false
+  },
+  "ARKK": {
+   "usa": "ARKK",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "ARK INNOVATION",
+   "divergente": false
+  },
+  "ARM": {
+   "usa": "ARM",
+   "ratio": "27:1",
+   "ratio_a": 27,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "ARM Holdings Plc",
+   "divergente": false
+  },
+  "ASML": {
+   "usa": "ASML",
+   "ratio": "146:1",
+   "ratio_a": 146,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "ASML HOLDING NV",
+   "divergente": false
+  },
+  "ASR": {
+   "usa": "ASR",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Grupo Aeroportuario Del Sureste , S.A.B. de C.V.",
+   "divergente": false
+  },
+  "ASTS": {
+   "usa": "ASTS",
+   "ratio": "15:1",
+   "ratio_a": 15,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "AST SpaceMobile Inc",
+   "divergente": false
+  },
+  "AUY": {
+   "usa": "AUY",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Yamana Gold Inc.",
+   "divergente": false
+  },
+  "AVGO": {
+   "usa": "AVGO",
+   "ratio": "39:1",
+   "ratio_a": 39,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Broadcom Inc.",
+   "divergente": false
+  },
+  "AVY": {
+   "usa": "AVY",
+   "ratio": "18:1",
+   "ratio_a": 18,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Avery Dennison Corp.",
+   "divergente": false
+  },
+  "AXP": {
+   "usa": "AXP",
+   "ratio": "15:1",
+   "ratio_a": 15,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "American Express Co",
+   "divergente": false
+  },
+  "AZN": {
+   "usa": "AZN",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Astrazeneca Plc",
+   "divergente": false
+  },
+  "B": {
+   "usa": "B",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Barrick Gold Corp",
+   "divergente": false
+  },
+  "BA": {
+   "usa": "BA",
+   "ratio": "24:1",
+   "ratio_a": 24,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "The Boeing Company",
+   "divergente": false
+  },
+  "BA.C": {
+   "usa": "BAC",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Bank Of America Corporation",
+   "divergente": true
+  },
+  "BABA": {
+   "usa": "BABA",
+   "ratio": "9:1",
+   "ratio_a": 9,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Alibaba Group Holding Limited",
+   "divergente": false
+  },
+  "BAK": {
+   "usa": "BAK",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Braskem SA",
+   "divergente": false
+  },
+  "BAS": {
+   "usa": "BAS",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "FRANKFURT",
+   "nombre": "Basf SE",
+   "divergente": false
+  },
+  "BAYN": {
+   "usa": "BAYN",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "FRANKFURT",
+   "nombre": "Bayer AG",
+   "divergente": false
+  },
+  "BB": {
+   "usa": "BB",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Blackberry Limited",
+   "divergente": false
+  },
+  "BBAS3": {
+   "usa": "BBAS3",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Banco do Brasil S.A.",
+   "divergente": false
+  },
+  "BBAX": {
+   "usa": "BBAX",
+   "ratio": "13:1",
+   "ratio_a": 13,
+   "ratio_b": 1,
+   "mercado": "CBOE",
+   "nombre": "JPMorgan BetaBuilders Developed Asia Pacific-ex Japan ETF",
+   "divergente": false
+  },
+  "BBCA": {
+   "usa": "BBCA",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "CBOE",
+   "nombre": "JPMorgan BetaBuilders Canada ETF",
+   "divergente": false
+  },
+  "BBD": {
+   "usa": "BBD",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Banco Bradesco S.A.",
+   "divergente": false
+  },
+  "BBDC3": {
+   "usa": "BBDC3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Banco Bradesco S.A.",
+   "divergente": false
+  },
+  "BBV": {
+   "usa": "BBVA",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Bilbao Vizcaya Argentaria S.A.",
+   "divergente": true
+  },
+  "BCS": {
+   "usa": "BCS",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Barclays Bank Plc",
+   "divergente": false
+  },
+  "BHP": {
+   "usa": "BHP",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Bhp Group Ltd",
+   "divergente": false
+  },
+  "BIDU": {
+   "usa": "BIDU",
+   "ratio": "11:1",
+   "ratio_a": 11,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Baidu, Inc.",
+   "divergente": false
+  },
+  "BIIB": {
+   "usa": "BIIB",
+   "ratio": "13:1",
+   "ratio_a": 13,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Biogen Inc.",
+   "divergente": false
+  },
+  "BIOX": {
+   "usa": "BIOX",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE American",
+   "nombre": "Bioceres Crop Solutions Corp.",
+   "divergente": false
+  },
+  "BKNG": {
+   "usa": "BKNG",
+   "ratio": "700:1",
+   "ratio_a": 700,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Booking",
+   "divergente": false
+  },
+  "BKR": {
+   "usa": "BKR",
+   "ratio": "7:1",
+   "ratio_a": 7,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Baker Hughes Co",
+   "divergente": false
+  },
+  "BMNR": {
+   "usa": "BMNR",
+   "ratio": "8:1",
+   "ratio_a": 8,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Bitmine Inmersion Technologies, Inc.",
+   "divergente": false
+  },
+  "BMY": {
+   "usa": "BMY",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Bristol-Myers Squibb Company",
+   "divergente": false
+  },
+  "BNG": {
+   "usa": "BNG",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Bunge Limited",
+   "divergente": false
+  },
+  "BP": {
+   "usa": "BP",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "BP PCL",
+   "divergente": false
+  },
+  "BPA11": {
+   "usa": "BPA11",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Banco BTG Pactual S.A.",
+   "divergente": false
+  },
+  "BRFS": {
+   "usa": "BRFS",
+   "ratio": "1:3",
+   "ratio_a": 1,
+   "ratio_b": 3,
+   "mercado": "NYSE",
+   "nombre": "BRF S.A.",
+   "divergente": false
+  },
+  "BRKB": {
+   "usa": "BRK-B",
+   "ratio": "22:1",
+   "ratio_a": 22,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Berkshire Hathaway Inc.",
+   "divergente": true
+  },
+  "BSBR": {
+   "usa": "BSBR",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Banco Santander (Brasil) S.A.",
+   "divergente": false
+  },
+  "BSN": {
+   "usa": "BSN",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "FRANKFURT",
+   "nombre": "Danone",
+   "divergente": false
+  },
+  "BX": {
+   "usa": "BX",
+   "ratio": "30:1",
+   "ratio_a": 30,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Blackstone Inc.",
+   "divergente": false
+  },
+  "C": {
+   "usa": "C",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Citigroup Inc",
+   "divergente": false
+  },
+  "CAAP": {
+   "usa": "CAAP",
+   "ratio": "1:4",
+   "ratio_a": 1,
+   "ratio_b": 4,
+   "mercado": "NYSE",
+   "nombre": "Corporación America Airports S.A.",
+   "divergente": false
+  },
+  "CAH": {
+   "usa": "CAH",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Cardinal Health Inc",
+   "divergente": false
+  },
+  "CAJ": {
+   "usa": "CAJ",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Canon Inc",
+   "divergente": false
+  },
+  "CAR": {
+   "usa": "CAR",
+   "ratio": "26:1",
+   "ratio_a": 26,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Avis Budget Group Inc.",
+   "divergente": false
+  },
+  "CAT": {
+   "usa": "CAT",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Caterpillar Inc",
+   "divergente": false
+  },
+  "CBRD": {
+   "usa": "CBRD",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Companhia Brasileira De Dis NPV ADR",
+   "divergente": false
+  },
+  "CCJ": {
+   "usa": "CCJ",
+   "ratio": "23:1",
+   "ratio_a": 23,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Cameco Corporation",
+   "divergente": false
+  },
+  "CCL": {
+   "usa": "CCL",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Carnival",
+   "divergente": false
+  },
+  "CDE": {
+   "usa": "CDE",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Coeur Mining Inc.",
+   "divergente": false
+  },
+  "CEG": {
+   "usa": "CEG",
+   "ratio": "45:1",
+   "ratio_a": 45,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "CONSTELLATION ENERGY CORPORATION",
+   "divergente": false
+  },
+  "CIBR": {
+   "usa": "CIBR",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GM",
+   "nombre": "First Trust NASDAQ Cybersecurity",
+   "divergente": false
+  },
+  "CL": {
+   "usa": "CL",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Colgate Palmolive Co",
+   "divergente": false
+  },
+  "CLS": {
+   "usa": "CLS",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "CELESTICA INC",
+   "divergente": false
+  },
+  "COIN": {
+   "usa": "COIN",
+   "ratio": "27:1",
+   "ratio_a": 27,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Coinbase Global Inc",
+   "divergente": false
+  },
+  "COP": {
+   "usa": "COP",
+   "ratio": "25:1",
+   "ratio_a": 25,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "ConocoPhillips",
+   "divergente": false
+  },
+  "COPX": {
+   "usa": "COPX",
+   "ratio": "14:1",
+   "ratio_a": 14,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Global X Copper Miners ETF",
+   "divergente": false
+  },
+  "CORN": {
+   "usa": "CORN",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "Teucrium Corn Fund",
+   "divergente": false
+  },
+  "COST": {
+   "usa": "COST",
+   "ratio": "48:1",
+   "ratio_a": 48,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Costco Wholesale Corp",
+   "divergente": false
+  },
+  "CRM": {
+   "usa": "CRM",
+   "ratio": "18:1",
+   "ratio_a": 18,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Salesforce Inc.",
+   "divergente": false
+  },
+  "CRWD": {
+   "usa": "CRWD",
+   "ratio": "79:1",
+   "ratio_a": 79,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "CrowdStrike Holdings, Inc.",
+   "divergente": false
+  },
+  "CRWV": {
+   "usa": "CRWV",
+   "ratio": "27:1",
+   "ratio_a": 27,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "CoreWeave Inc",
+   "divergente": false
+  },
+  "CS": {
+   "usa": "CS",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Credit Suisse Group",
+   "divergente": false
+  },
+  "CSCO": {
+   "usa": "CSCO",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Cisco Systems Inc",
+   "divergente": false
+  },
+  "CSNA3": {
+   "usa": "CSNA3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Companhia Siderúrgica Nacional S.A.",
+   "divergente": false
+  },
+  "CVS": {
+   "usa": "CVS",
+   "ratio": "15:1",
+   "ratio_a": 15,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "CVS Health",
+   "divergente": false
+  },
+  "CVX": {
+   "usa": "CVX",
+   "ratio": "16:1",
+   "ratio_a": 16,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Chevron Corp.",
+   "divergente": false
+  },
+  "CX": {
+   "usa": "CX",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Cemex S.A.B. de CV",
+   "divergente": false
+  },
+  "DAL": {
+   "usa": "DAL",
+   "ratio": "8:1",
+   "ratio_a": 8,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Delta Air Lines",
+   "divergente": false
+  },
+  "DD": {
+   "usa": "DD",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Dupont de Nemours Inc.",
+   "divergente": false
+  },
+  "DE": {
+   "usa": "DE",
+   "ratio": "40:1",
+   "ratio_a": 40,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Deere & Co.",
+   "divergente": false
+  },
+  "DECK": {
+   "usa": "DECK",
+   "ratio": "25:1",
+   "ratio_a": 25,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "DECKERS OUTDOOR CORPORATION",
+   "divergente": false
+  },
+  "DELL": {
+   "usa": "DELL",
+   "ratio": "74:1",
+   "ratio_a": 74,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "DELL TECHNOLOGIES INC",
+   "divergente": false
+  },
+  "DEO": {
+   "usa": "DEO",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Diageo PLC",
+   "divergente": false
+  },
+  "DHR": {
+   "usa": "DHR",
+   "ratio": "54:1",
+   "ratio_a": 54,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Danaher Corp",
+   "divergente": false
+  },
+  "DIA": {
+   "usa": "DIA",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "SPDR DOW JONES INDUSTRIAL",
+   "divergente": false
+  },
+  "DISN": {
+   "usa": "DIS",
+   "ratio": "12:1",
+   "ratio_a": 12,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "The Walt Disney Co.",
+   "divergente": true
+  },
+  "DOCU": {
+   "usa": "DOCU",
+   "ratio": "22:1",
+   "ratio_a": 22,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "DocuSign Inc.",
+   "divergente": false
+  },
+  "DOW": {
+   "usa": "DOW",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "DOW Inc",
+   "divergente": false
+  },
+  "DTEA": {
+   "usa": "DTEGY",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "OTC US",
+   "nombre": "Deutsche Telekom Ag",
+   "divergente": true
+  },
+  "E": {
+   "usa": "E",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Eni Spa",
+   "divergente": false
+  },
+  "EA": {
+   "usa": "EA",
+   "ratio": "14:1",
+   "ratio_a": 14,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Electronic Arts Inc",
+   "divergente": false
+  },
+  "EBAY": {
+   "usa": "EBAY",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Ebay Inc.",
+   "divergente": false
+  },
+  "EBR": {
+   "usa": "EBR",
+   "ratio": "1:4",
+   "ratio_a": 1,
+   "ratio_b": 4,
+   "mercado": "NYSE",
+   "nombre": "Centrais Eléctricas Brasileiras S.A. - Eletrobras",
+   "divergente": false
+  },
+  "ECL": {
+   "usa": "ECL",
+   "ratio": "56:1",
+   "ratio_a": 56,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Ecolab Inc",
+   "divergente": false
+  },
+  "EEM": {
+   "usa": "EEM",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "ISHARES MSCI EMERGING MARKET",
+   "divergente": false
+  },
+  "EFA": {
+   "usa": "EFA",
+   "ratio": "18:1",
+   "ratio_a": 18,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "iShares MSCI EAFE ETF",
+   "divergente": false
+  },
+  "EFX": {
+   "usa": "EFX",
+   "ratio": "16:1",
+   "ratio_a": 16,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Equifax Inc.",
+   "divergente": false
+  },
+  "ELP": {
+   "usa": "ELP",
+   "ratio": "1:3",
+   "ratio_a": 1,
+   "ratio_b": 3,
+   "mercado": "NYSE",
+   "nombre": "Companhia Paranaense de Energía - COPEL",
+   "divergente": false
+  },
+  "EOAN": {
+   "usa": "EOAN",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "FRANKFURT",
+   "nombre": "E.On Se",
+   "divergente": false
+  },
+  "EQNR": {
+   "usa": "EQNR",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Equinor Asa",
+   "divergente": false
+  },
+  "ERIC": {
+   "usa": "ERIC",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Lm Ericsson Telephone Co.",
+   "divergente": false
+  },
+  "ERJ": {
+   "usa": "ERJ",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Embraer-Empresa Brasileira de Aeronáutica S.A.",
+   "divergente": false
+  },
+  "ESGU": {
+   "usa": "ESGU",
+   "ratio": "30:1",
+   "ratio_a": 30,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "IShares ESG Aware MSCI USA ETF",
+   "divergente": false
+  },
+  "ETHA": {
+   "usa": "ETHA",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "ISHARES ETHEREUM TR ETF",
+   "divergente": false
+  },
+  "ETSY": {
+   "usa": "ETSY",
+   "ratio": "16:1",
+   "ratio_a": 16,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Etsy Inc.",
+   "divergente": false
+  },
+  "EWJ": {
+   "usa": "EWJ",
+   "ratio": "14:1",
+   "ratio_a": 14,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "iShares MSCI JAPAN ETF",
+   "divergente": false
+  },
+  "EWY": {
+   "usa": "EWY",
+   "ratio": "50:1",
+   "ratio_a": 50,
+   "ratio_b": 1,
+   "mercado": "NYSE ARCA",
+   "nombre": "iShares MSCI South Korea ETF",
+   "divergente": false
+  },
+  "EWZ": {
+   "usa": "EWZ",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "ISHARES MSCI BRAZIL CAP",
+   "divergente": false
+  },
+  "F": {
+   "usa": "F",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Ford Motor Company",
+   "divergente": false
+  },
+  "FCX": {
+   "usa": "FCX",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Freeport Mcmoran Copper & Gold Inc.",
+   "divergente": false
+  },
+  "FDX": {
+   "usa": "FDX",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Fedex Corp",
+   "divergente": false
+  },
+  "FISV": {
+   "usa": "FI",
+   "ratio": "11:1",
+   "ratio_a": 11,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "Fiserv, Inc.",
+   "divergente": true
+  },
+  "FMCC": {
+   "usa": "FMCC",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "OTC",
+   "nombre": "Freddie Mac (Federal Home Loan)",
+   "divergente": false
+  },
+  "FMX": {
+   "usa": "FMX",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Fomento Economico Mexicano - Femsa",
+   "divergente": false
+  },
+  "FNMA": {
+   "usa": "FNMA",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "OTC",
+   "nombre": "Fed. Natl, Mortgage - Fannie Mae",
+   "divergente": false
+  },
+  "FSLR": {
+   "usa": "FSLR",
+   "ratio": "18:1",
+   "ratio_a": 18,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "First Solar Inc.",
+   "divergente": false
+  },
+  "FXI": {
+   "usa": "FXI",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "ISHARES CHINA LARGE-CAP ETF",
+   "divergente": false
+  },
+  "GDX": {
+   "usa": "GDX",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Van Eck Gold Miners ETF/USA",
+   "divergente": false
+  },
+  "GE": {
+   "usa": "GE",
+   "ratio": "8:1",
+   "ratio_a": 8,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "General Electric Co.",
+   "divergente": false
+  },
+  "GEV": {
+   "usa": "GEV",
+   "ratio": "180:1",
+   "ratio_a": 180,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "GE VERNOVA INC",
+   "divergente": false
+  },
+  "GFI": {
+   "usa": "GFI",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Gold Fields Ltd.",
+   "divergente": false
+  },
+  "GGB": {
+   "usa": "GGB",
+   "ratio": "1:4",
+   "ratio_a": 1,
+   "ratio_b": 4,
+   "mercado": "NYSE",
+   "nombre": "Gerdau S.A.",
+   "divergente": false
+  },
+  "GILD": {
+   "usa": "GILD",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Gilead Sciences, Inc.",
+   "divergente": false
+  },
+  "GLD": {
+   "usa": "GLD",
+   "ratio": "50:1",
+   "ratio_a": 50,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "ETF SPDR GOLD TRUST",
+   "divergente": false
+  },
+  "GLNG": {
+   "usa": "GLNG",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "Golar LNG Ltd.",
+   "divergente": false
+  },
+  "GLOB": {
+   "usa": "GLOB",
+   "ratio": "18:1",
+   "ratio_a": 18,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Globant S.A.",
+   "divergente": false
+  },
+  "GLW": {
+   "usa": "GLW",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Corning Inc.",
+   "divergente": false
+  },
+  "GM": {
+   "usa": "GM",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "General Motors Co",
+   "divergente": false
+  },
+  "GOOGL": {
+   "usa": "GOOGL",
+   "ratio": "58:1",
+   "ratio_a": 58,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Alphabet Inc.",
+   "divergente": false
+  },
+  "GPRK": {
+   "usa": "GPRK",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Geopark Ltd.",
+   "divergente": false
+  },
+  "GRMN": {
+   "usa": "GRMN",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Garmin Ltd.",
+   "divergente": false
+  },
+  "GS": {
+   "usa": "GS",
+   "ratio": "13:1",
+   "ratio_a": 13,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "The Goldman Sachs Group, Inc",
+   "divergente": false
+  },
+  "GSG": {
+   "usa": "GSG",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "iShares S&P GSCI Commodity-Indexed Trust",
+   "divergente": false
+  },
+  "GSK": {
+   "usa": "GSK",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "GSK Plc.",
+   "divergente": false
+  },
+  "GT": {
+   "usa": "GT",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Goodyear Tire & Rubber co./the",
+   "divergente": false
+  },
+  "HAL": {
+   "usa": "HAL",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Halliburton Co.",
+   "divergente": false
+  },
+  "HAPV3": {
+   "usa": "HAPV3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Hapvida Participacoes E Investimentos S.A.",
+   "divergente": false
+  },
+  "HD": {
+   "usa": "HD",
+   "ratio": "32:1",
+   "ratio_a": 32,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "The Home Depot Inc.",
+   "divergente": false
+  },
+  "HDB": {
+   "usa": "HDB",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Hdfc Bank Limited.",
+   "divergente": false
+  },
+  "HIMS": {
+   "usa": "HIMS",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Hims & Hers Health, Inc.",
+   "divergente": false
+  },
+  "HL": {
+   "usa": "HL",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Hecla Mining Co .",
+   "divergente": false
+  },
+  "HMC": {
+   "usa": "HMC",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Honda Motor Co. Ltd",
+   "divergente": false
+  },
+  "HMY": {
+   "usa": "HMY",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Harmony Gold Mining Company Ltd.",
+   "divergente": false
+  },
+  "HNPIY": {
+   "usa": "HNPIY",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Huaneng Power Intl",
+   "divergente": false
+  },
+  "HOG": {
+   "usa": "HOG",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Harley-Davidson Inc.",
+   "divergente": false
+  },
+  "HON": {
+   "usa": "HON",
+   "ratio": "8:1",
+   "ratio_a": 8,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Honeywell International Inc.",
+   "divergente": false
+  },
+  "HOOD": {
+   "usa": "HOOD",
+   "ratio": "29:1",
+   "ratio_a": 29,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Robinhood Markets Inc",
+   "divergente": false
+  },
+  "HPQ": {
+   "usa": "HPQ",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Hp Inc",
+   "divergente": false
+  },
+  "HSBC": {
+   "usa": "HSBC",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Hsbc Holdings Plc",
+   "divergente": false
+  },
+  "HSY": {
+   "usa": "HSY",
+   "ratio": "21:1",
+   "ratio_a": 21,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "The Hershey Company",
+   "divergente": false
+  },
+  "HUT": {
+   "usa": "HUT",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "Hut 8 Mining Corp.",
+   "divergente": false
+  },
+  "HWM": {
+   "usa": "HWM",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Howmet Aerospace Inc.",
+   "divergente": false
+  },
+  "IBB": {
+   "usa": "IBB",
+   "ratio": "27:1",
+   "ratio_a": 27,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "iShares Nasdaq Biotechnology ETF",
+   "divergente": false
+  },
+  "IBIT": {
+   "usa": "IBIT",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "ISHARES BITCOIN TRUST",
+   "divergente": false
+  },
+  "IBKR": {
+   "usa": "IBKR",
+   "ratio": "17:1",
+   "ratio_a": 17,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "INTERACTIVE BROKERS GROUP INC",
+   "divergente": false
+  },
+  "IBM": {
+   "usa": "IBM",
+   "ratio": "15:1",
+   "ratio_a": 15,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "International Business Machines",
+   "divergente": false
+  },
+  "IBN": {
+   "usa": "IBN",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Icici Bank Ltd.",
+   "divergente": false
+  },
+  "ICLN": {
+   "usa": "ICLN",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GM",
+   "nombre": "iShares Global Clean Energy ETF",
+   "divergente": false
+  },
+  "IEMG": {
+   "usa": "IEMG",
+   "ratio": "12:1",
+   "ratio_a": 12,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "iShares Core MSCI Emerging Markets ETF",
+   "divergente": false
+  },
+  "IEUR": {
+   "usa": "IEUR",
+   "ratio": "11:1",
+   "ratio_a": 11,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "iShares Core MSCI Europe ETF",
+   "divergente": false
+  },
+  "IFF": {
+   "usa": "IFF",
+   "ratio": "12:1",
+   "ratio_a": 12,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "International Flavors & Fragrances Inc.",
+   "divergente": false
+  },
+  "IJH": {
+   "usa": "IJH",
+   "ratio": "12:1",
+   "ratio_a": 12,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "iShares CORE S&P MID-CAP ETF",
+   "divergente": false
+  },
+  "ILF": {
+   "usa": "ILF",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "IShares Latin America 40 ETF",
+   "divergente": false
+  },
+  "INFY": {
+   "usa": "INFY",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Infosys Limited",
+   "divergente": false
+  },
+  "ING": {
+   "usa": "ING",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Ing Groep Nv",
+   "divergente": false
+  },
+  "INTC": {
+   "usa": "INTC",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Intel Corporation",
+   "divergente": false
+  },
+  "IP": {
+   "usa": "IP",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "International Paper Co.",
+   "divergente": false
+  },
+  "IREN": {
+   "usa": "IREN",
+   "ratio": "12:1",
+   "ratio_a": 12,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Iren Ltd",
+   "divergente": false
+  },
+  "ISRG": {
+   "usa": "ISRG",
+   "ratio": "90:1",
+   "ratio_a": 90,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Intuitive Surgical inc",
+   "divergente": false
+  },
+  "ITA": {
+   "usa": "ITA",
+   "ratio": "50:1",
+   "ratio_a": 50,
+   "ratio_b": 1,
+   "mercado": "CBOE",
+   "nombre": "iShares U.S. Aerospace & Defense",
+   "divergente": false
+  },
+  "ITUB": {
+   "usa": "ITUB",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Itaú Unibanco Holding S.A.",
+   "divergente": false
+  },
+  "ITUB3": {
+   "usa": "ITUB3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Banco Itaú Unibanco S.A",
+   "divergente": false
+  },
+  "IVE": {
+   "usa": "IVE",
+   "ratio": "40:1",
+   "ratio_a": 40,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "iShares S&P 500 Value ETF",
+   "divergente": false
+  },
+  "IVV": {
+   "usa": "IVV",
+   "ratio": "692:1",
+   "ratio_a": 692,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "IShares Core S&P 500 ETF",
+   "divergente": false
+  },
+  "IVW": {
+   "usa": "IVW",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "iShares S&P 500 Growth ETF",
+   "divergente": false
+  },
+  "IWM": {
+   "usa": "IWM",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "ISHARES TRUST RUSSELL 2000",
+   "divergente": false
+  },
+  "JCI": {
+   "usa": "JCI",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Johnson Controls International",
+   "divergente": false
+  },
+  "JD": {
+   "usa": "JD",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Jd.Com, Inc.",
+   "divergente": false
+  },
+  "JMIA": {
+   "usa": "JMIA",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Adr Jumia Technologies Ag",
+   "divergente": false
+  },
+  "JNJ": {
+   "usa": "JNJ",
+   "ratio": "15:1",
+   "ratio_a": 15,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Johnson & Johnson",
+   "divergente": false
+  },
+  "JOYY": {
+   "usa": "JOYY",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "JOYY Inc.",
+   "divergente": false
+  },
+  "JPM": {
+   "usa": "JPM",
+   "ratio": "15:1",
+   "ratio_a": 15,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "J.P. Morgan & Chase Co.",
+   "divergente": false
+  },
+  "KB": {
+   "usa": "KB",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Kb Financial Group Inc.",
+   "divergente": false
+  },
+  "KEEL": {
+   "usa": "BITF",
+   "ratio": "1:5",
+   "ratio_a": 1,
+   "ratio_b": 5,
+   "mercado": "NASDAQ GM",
+   "nombre": "Bitfarms Ltd.",
+   "divergente": true
+  },
+  "KEP": {
+   "usa": "KEP",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Korea Electric Power Corp.",
+   "divergente": false
+  },
+  "KGC": {
+   "usa": "KGC",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Kinross Gold Corp",
+   "divergente": false
+  },
+  "KLAC": {
+   "usa": "KLAC",
+   "ratio": "34:1",
+   "ratio_a": 34,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "KLA CORP",
+   "divergente": false
+  },
+  "KMB": {
+   "usa": "KMB",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Kimberly-Clark Corp.",
+   "divergente": false
+  },
+  "KO": {
+   "usa": "KO",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "The Coca Cola Company",
+   "divergente": false
+  },
+  "KOFM": {
+   "usa": "KOFM",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Coca-Cola Femsa, S.A.B. De C.V.",
+   "divergente": false
+  },
+  "LAC": {
+   "usa": "LAC",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Lithium Americas Corp",
+   "divergente": false
+  },
+  "LAR": {
+   "usa": "LAR",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Lithium Americas (Argentina) Corp",
+   "divergente": false
+  },
+  "LFC": {
+   "usa": "LFC",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "China Life Insurance",
+   "divergente": false
+  },
+  "LIN": {
+   "usa": "LIN",
+   "ratio": "102:1",
+   "ratio_a": 102,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "LINDE PLC",
+   "divergente": false
+  },
+  "LLY": {
+   "usa": "LLY",
+   "ratio": "56:1",
+   "ratio_a": 56,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Eli Lilly and Company",
+   "divergente": false
+  },
+  "LMT": {
+   "usa": "LMT",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Lockheed Martin Corporation",
+   "divergente": false
+  },
+  "LND": {
+   "usa": "LND",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Brasilagro - Co Brasileira de Propriedades Agrícolas",
+   "divergente": false
+  },
+  "LRCX": {
+   "usa": "LRCX",
+   "ratio": "56:1",
+   "ratio_a": 56,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Lam Research Corp",
+   "divergente": false
+  },
+  "LREN3": {
+   "usa": "LREN3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Lojas Renner S.A.",
+   "divergente": false
+  },
+  "LVS": {
+   "usa": "LVS",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Las Vegas Sands Corp",
+   "divergente": false
+  },
+  "LYG": {
+   "usa": "LYG",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Lloyds Banking Group Plc",
+   "divergente": false
+  },
+  "MA": {
+   "usa": "MA",
+   "ratio": "33:1",
+   "ratio_a": 33,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Mastercard Inc.",
+   "divergente": false
+  },
+  "MBG": {
+   "usa": "MBG",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "FRANKFURT",
+   "nombre": "Mercedes-Benz Group AG",
+   "divergente": false
+  },
+  "MBT": {
+   "usa": "MBT",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Mobile Telesystems",
+   "divergente": false
+  },
+  "MCD": {
+   "usa": "MCD",
+   "ratio": "24:1",
+   "ratio_a": 24,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Mcdonald'S Corp.",
+   "divergente": false
+  },
+  "MDLZ": {
+   "usa": "MDLZ",
+   "ratio": "15:1",
+   "ratio_a": 15,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Mondelez",
+   "divergente": false
+  },
+  "MDT": {
+   "usa": "MDT",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Medtronic Public Limited Company",
+   "divergente": false
+  },
+  "MELI": {
+   "usa": "MELI",
+   "ratio": "120:1",
+   "ratio_a": 120,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Mercadolibre Inc.",
+   "divergente": false
+  },
+  "META": {
+   "usa": "META",
+   "ratio": "24:1",
+   "ratio_a": 24,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Meta Platforms Inc",
+   "divergente": false
+  },
+  "MFG": {
+   "usa": "MFG",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Mizuho Financial Group",
+   "divergente": false
+  },
+  "MGLU3": {
+   "usa": "MGLU3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Magazine Luiza S.A.",
+   "divergente": false
+  },
+  "MMC": {
+   "usa": "MMC",
+   "ratio": "16:1",
+   "ratio_a": 16,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Marsh & Mclennan Companies Inc.",
+   "divergente": false
+  },
+  "MMM": {
+   "usa": "MMM",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "3M Company",
+   "divergente": false
+  },
+  "MO": {
+   "usa": "MO",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Altria Group Inc.",
+   "divergente": false
+  },
+  "MOS": {
+   "usa": "MOS",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "The Mosaic Co",
+   "divergente": false
+  },
+  "MP": {
+   "usa": "MP",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "MP Materials Corp.",
+   "divergente": false
+  },
+  "MRK": {
+   "usa": "MRK",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Merck & Co. Inc.",
+   "divergente": false
+  },
+  "MRNA": {
+   "usa": "MRNA",
+   "ratio": "19:1",
+   "ratio_a": 19,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Moderna Inc",
+   "divergente": false
+  },
+  "MRVL": {
+   "usa": "MRVL",
+   "ratio": "14:1",
+   "ratio_a": 14,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Marvell Technology Inc",
+   "divergente": false
+  },
+  "MS": {
+   "usa": "MS",
+   "ratio": "41:1",
+   "ratio_a": 41,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "MORGAN STANLEY",
+   "divergente": false
+  },
+  "MSFT": {
+   "usa": "MSFT",
+   "ratio": "30:1",
+   "ratio_a": 30,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Microsoft Corp.",
+   "divergente": false
+  },
+  "MSI": {
+   "usa": "MSI",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Motorola Solutions, Inc.",
+   "divergente": false
+  },
+  "MSTR": {
+   "usa": "MSTR",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "Microstrategy Inc Cl A New",
+   "divergente": false
+  },
+  "MU": {
+   "usa": "MU",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "Micron Technology Inc",
+   "divergente": false
+  },
+  "MUFG": {
+   "usa": "MUFG",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Mitsubishi Ufj Financial Group",
+   "divergente": false
+  },
+  "MUX": {
+   "usa": "MUX",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "McEwen Mining Inc",
+   "divergente": false
+  },
+  "NATU3": {
+   "usa": "NATU3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "NATURA COSMETICOS SA",
+   "divergente": false
+  },
+  "NBIS": {
+   "usa": "NBIS",
+   "ratio": "27:1",
+   "ratio_a": 27,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "Nebius Group N.V.",
+   "divergente": false
+  },
+  "NEC1": {
+   "usa": "NEC1",
+   "ratio": "1:3",
+   "ratio_a": 1,
+   "ratio_b": 3,
+   "mercado": "FRANKFURT",
+   "nombre": "Nec Corporation",
+   "divergente": false
+  },
+  "NEE": {
+   "usa": "NEE",
+   "ratio": "19:1",
+   "ratio_a": 19,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "NextEra Energy, Inc.",
+   "divergente": false
+  },
+  "NEM": {
+   "usa": "NEM",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Newmont Corporation",
+   "divergente": false
+  },
+  "NFLX": {
+   "usa": "NFLX",
+   "ratio": "48:1",
+   "ratio_a": 48,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Netflix, Inc.",
+   "divergente": false
+  },
+  "NG": {
+   "usa": "NG",
+   "ratio": "1:4",
+   "ratio_a": 1,
+   "ratio_b": 4,
+   "mercado": "NYSE",
+   "nombre": "Novagold Resources INC.",
+   "divergente": false
+  },
+  "NGG": {
+   "usa": "NGG",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "National Grid Plc",
+   "divergente": false
+  },
+  "NIO": {
+   "usa": "NIO",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "NIO Inc.",
+   "divergente": false
+  },
+  "NKE": {
+   "usa": "NKE",
+   "ratio": "12:1",
+   "ratio_a": 12,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Nike Inc.",
+   "divergente": false
+  },
+  "NMR": {
+   "usa": "NMR",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Nomura Holdings, Inc",
+   "divergente": false
+  },
+  "NOKA": {
+   "usa": "NOK",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Nokia Corporation",
+   "divergente": true
+  },
+  "NOW": {
+   "usa": "NOW",
+   "ratio": "172:1",
+   "ratio_a": 172,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "SERVICENOW INC",
+   "divergente": false
+  },
+  "NSAN": {
+   "usa": "NSANY",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "OTC US",
+   "nombre": "Nissan Motor Co., Ltd",
+   "divergente": true
+  },
+  "NTES": {
+   "usa": "NTES",
+   "ratio": "14:1",
+   "ratio_a": 14,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Netease, Inc",
+   "divergente": false
+  },
+  "NTRA": {
+   "usa": "NTRA",
+   "ratio": "51:1",
+   "ratio_a": 51,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "NATERA INC",
+   "divergente": false
+  },
+  "NU": {
+   "usa": "NU",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "NU Holdings Ltd/Cayman Islands",
+   "divergente": false
+  },
+  "NUE": {
+   "usa": "NUE",
+   "ratio": "16:1",
+   "ratio_a": 16,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Nucor Corp",
+   "divergente": false
+  },
+  "NVDA": {
+   "usa": "NVDA",
+   "ratio": "24:1",
+   "ratio_a": 24,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Nvidia Corporation",
+   "divergente": false
+  },
+  "NVO": {
+   "usa": "NVO",
+   "ratio": "7:1",
+   "ratio_a": 7,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "NOVO NORDISK A/S",
+   "divergente": false
+  },
+  "NVS": {
+   "usa": "NVS",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Novartis Ag",
+   "divergente": false
+  },
+  "NXE": {
+   "usa": "NXE",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Nexgen Energy LTD",
+   "divergente": false
+  },
+  "O": {
+   "usa": "O",
+   "ratio": "13:1",
+   "ratio_a": 13,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Realty Income Corp.",
+   "divergente": false
+  },
+  "OKLO": {
+   "usa": "OKLO",
+   "ratio": "28:1",
+   "ratio_a": 28,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Oklo Inc",
+   "divergente": false
+  },
+  "ONDS": {
+   "usa": "ONDS",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NASDAQ CM",
+   "nombre": "Ondas Holdings Inc.",
+   "divergente": false
+  },
+  "ORAN": {
+   "usa": "ORAN",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Orange S.A.",
+   "divergente": false
+  },
+  "ORCL": {
+   "usa": "ORCL",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Oracle Corporation",
+   "divergente": false
+  },
+  "ORLY": {
+   "usa": "ORLY",
+   "ratio": "222:1",
+   "ratio_a": 222,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "O'reilly Automotive Inc",
+   "divergente": false
+  },
+  "OXY": {
+   "usa": "OXY",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Occidental Petroleum Corp.",
+   "divergente": false
+  },
+  "Of": {
+   "usa": "Of",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "New York",
+   "nombre": "The Bank",
+   "divergente": false
+  },
+  "PAAS": {
+   "usa": "PAAS",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Pan American Silver Corp.",
+   "divergente": false
+  },
+  "PAC": {
+   "usa": "PAC",
+   "ratio": "16:1",
+   "ratio_a": 16,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Grupo Aeroportuario del Pacifico, S.A.B. de C.V.",
+   "divergente": false
+  },
+  "PAGS": {
+   "usa": "PAGS",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Pagseguro Digital Ltd",
+   "divergente": false
+  },
+  "PANW": {
+   "usa": "PANW",
+   "ratio": "50:1",
+   "ratio_a": 50,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "Palo Alto Networks Inc",
+   "divergente": false
+  },
+  "PATH": {
+   "usa": "PATH",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "UIPATH INC",
+   "divergente": false
+  },
+  "PBI": {
+   "usa": "PBI",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Pitney Bowes Inc",
+   "divergente": false
+  },
+  "PBR": {
+   "usa": "PBR",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Petrobras (ADR)",
+   "divergente": false
+  },
+  "PCAR": {
+   "usa": "PCAR",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Paccar Inc.",
+   "divergente": false
+  },
+  "PCRF": {
+   "usa": "PCRFY",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "OTC US",
+   "nombre": "Panasonic Corporation",
+   "divergente": true
+  },
+  "PDD": {
+   "usa": "PDD",
+   "ratio": "25:1",
+   "ratio_a": 25,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "PDD HOLDINGS INC",
+   "divergente": false
+  },
+  "PEP": {
+   "usa": "PEP",
+   "ratio": "18:1",
+   "ratio_a": 18,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Pepsico Inc",
+   "divergente": false
+  },
+  "PETR3": {
+   "usa": "PETR3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Petrobras - Petróleo Brasileiro S.A.",
+   "divergente": false
+  },
+  "PFE": {
+   "usa": "PFE",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Pfizer Inc.",
+   "divergente": false
+  },
+  "PG": {
+   "usa": "PG",
+   "ratio": "15:1",
+   "ratio_a": 15,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Procter & Gamble",
+   "divergente": false
+  },
+  "PHG": {
+   "usa": "PHG",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Koninklijke Philips N.V.",
+   "divergente": false
+  },
+  "PINS": {
+   "usa": "PINS",
+   "ratio": "7:1",
+   "ratio_a": 7,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Pinterest",
+   "divergente": false
+  },
+  "PKS": {
+   "usa": "PKS",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Posco Holdings Inc.",
+   "divergente": false
+  },
+  "PLD": {
+   "usa": "PLD",
+   "ratio": "29:1",
+   "ratio_a": 29,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "PROLOGIS INC",
+   "divergente": false
+  },
+  "PLTR": {
+   "usa": "PLTR",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Palantir Technologies Inc",
+   "divergente": false
+  },
+  "PM": {
+   "usa": "PM",
+   "ratio": "18:1",
+   "ratio_a": 18,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Philip Morris International",
+   "divergente": false
+  },
+  "PRIO3": {
+   "usa": "PRIO3",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Petro Rio S.A.",
+   "divergente": false
+  },
+  "PSO": {
+   "usa": "PSO",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Pearson Plc",
+   "divergente": false
+  },
+  "PSQ": {
+   "usa": "PSQ",
+   "ratio": "8:1",
+   "ratio_a": 8,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "PROSHARES SHORT QQQ",
+   "divergente": false
+  },
+  "PSX": {
+   "usa": "PSX",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Phillips 66",
+   "divergente": false
+  },
+  "PTR": {
+   "usa": "PTR",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Petrochina Co Ltd",
+   "divergente": false
+  },
+  "PYPL": {
+   "usa": "PYPL",
+   "ratio": "8:1",
+   "ratio_a": 8,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Paypal Holdings, Inc.",
+   "divergente": false
+  },
+  "QCOM": {
+   "usa": "QCOM",
+   "ratio": "11:1",
+   "ratio_a": 11,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Qualcomm Inc.",
+   "divergente": false
+  },
+  "QQQ": {
+   "usa": "QQQ",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "INVESCO QQQ TRUST",
+   "divergente": false
+  },
+  "RACE": {
+   "usa": "RACE",
+   "ratio": "83:1",
+   "ratio_a": 83,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Ferrari",
+   "divergente": false
+  },
+  "RBLX": {
+   "usa": "RBLX",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Roblox Corp.",
+   "divergente": false
+  },
+  "RCTB4": {
+   "usa": "RCTB4",
+   "ratio": "1:1000",
+   "ratio_a": 1,
+   "ratio_b": 1000,
+   "mercado": "BOVESPA",
+   "nombre": "Telebras PN",
+   "divergente": false
+  },
+  "RENT3": {
+   "usa": "RENT3",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Localiza Rent A Car S.A.",
+   "divergente": false
+  },
+  "RGTI": {
+   "usa": "RGTI",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NASDAQ CM",
+   "nombre": "RIGETTI COMPUTING INC",
+   "divergente": false
+  },
+  "RIO": {
+   "usa": "RIO",
+   "ratio": "8:1",
+   "ratio_a": 8,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Rio Tinto Plc",
+   "divergente": false
+  },
+  "RIOT": {
+   "usa": "RIOT",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Riot Platforms",
+   "divergente": false
+  },
+  "RKLB": {
+   "usa": "RKLB",
+   "ratio": "12:1",
+   "ratio_a": 12,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Rocket Lab Corp",
+   "divergente": false
+  },
+  "ROKU": {
+   "usa": "ROKU",
+   "ratio": "13:1",
+   "ratio_a": 13,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Roku",
+   "divergente": false
+  },
+  "ROST": {
+   "usa": "ROST",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Ross Stores, Inc.",
+   "divergente": false
+  },
+  "RSP": {
+   "usa": "RSP",
+   "ratio": "30:1",
+   "ratio_a": 30,
+   "ratio_b": 1,
+   "mercado": "NYSE ARCA",
+   "nombre": "Invesco S&P 500 eql wght ETF",
+   "divergente": false
+  },
+  "RTX": {
+   "usa": "RTX",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Raytheon Technologies Corp",
+   "divergente": false
+  },
+  "SAN": {
+   "usa": "SAN",
+   "ratio": "1:4",
+   "ratio_a": 1,
+   "ratio_b": 4,
+   "mercado": "NYSE",
+   "nombre": "Banco Santander S.A",
+   "divergente": false
+  },
+  "SAP": {
+   "usa": "SAP",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Sap Se",
+   "divergente": false
+  },
+  "SATL": {
+   "usa": "SATL",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "Satellogic Inc.",
+   "divergente": false
+  },
+  "SBS": {
+   "usa": "SBS",
+   "ratio": "1:2",
+   "ratio_a": 1,
+   "ratio_b": 2,
+   "mercado": "NYSE",
+   "nombre": "",
+   "divergente": false
+  },
+  "SBSP3": {
+   "usa": "SBSP3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Cia Saneamento Básico de SP",
+   "divergente": false
+  },
+  "SBUX": {
+   "usa": "SBUX",
+   "ratio": "12:1",
+   "ratio_a": 12,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Starbucks Corporation",
+   "divergente": false
+  },
+  "SCCO": {
+   "usa": "SCCO",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Southern Copper Corp",
+   "divergente": false
+  },
+  "SCHW": {
+   "usa": "SCHW",
+   "ratio": "13:1",
+   "ratio_a": 13,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Charles Schwab",
+   "divergente": false
+  },
+  "SDA": {
+   "usa": "SDA",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "SunCar Technology Group Inc",
+   "divergente": false
+  },
+  "SE": {
+   "usa": "SE",
+   "ratio": "32:1",
+   "ratio_a": 32,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Sea Ltd.",
+   "divergente": false
+  },
+  "SH": {
+   "usa": "SH",
+   "ratio": "8:1",
+   "ratio_a": 8,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "PROSHARES SHORT S&P500",
+   "divergente": false
+  },
+  "SHEL": {
+   "usa": "SHEL",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Royal Dutch Shell Plc",
+   "divergente": false
+  },
+  "SHOP": {
+   "usa": "SHOP",
+   "ratio": "107:1",
+   "ratio_a": 107,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Shopify Inc.",
+   "divergente": false
+  },
+  "SHPW": {
+   "usa": "SHPW",
+   "ratio": "1:2",
+   "ratio_a": 1,
+   "ratio_b": 2,
+   "mercado": "NYSE",
+   "nombre": "Shapeways Holdings Inc",
+   "divergente": false
+  },
+  "SHW": {
+   "usa": "SHW",
+   "ratio": "69:1",
+   "ratio_a": 69,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "SHERWIN-WILLIAMS CO/THE",
+   "divergente": false
+  },
+  "SI": {
+   "usa": "SI",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Silvergate Bancorp",
+   "divergente": false
+  },
+  "SID": {
+   "usa": "SID",
+   "ratio": "1:8",
+   "ratio_a": 1,
+   "ratio_b": 8,
+   "mercado": "NYSE",
+   "nombre": "Companhia Siderúrgica Nacional",
+   "divergente": false
+  },
+  "SIEGY": {
+   "usa": "SIEGY",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "OTC",
+   "nombre": "Siemens Ag Adr",
+   "divergente": false
+  },
+  "SKHY": {
+   "usa": "SKHY",
+   "ratio": "25:1",
+   "ratio_a": 25,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "SK HYNIX INC",
+   "divergente": false
+  },
+  "SLB": {
+   "usa": "SLB",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Schlumberger Ltd",
+   "divergente": false
+  },
+  "SLV": {
+   "usa": "SLV",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "iShares SILVER TRUST",
+   "divergente": false
+  },
+  "SMH": {
+   "usa": "SMH",
+   "ratio": "50:1",
+   "ratio_a": 50,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "VAN ECK SEMICONDUCTOR ETF",
+   "divergente": false
+  },
+  "SNA": {
+   "usa": "SNA",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Snap-On Inc",
+   "divergente": false
+  },
+  "SNAP": {
+   "usa": "SNAP",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Snap Inc.",
+   "divergente": false
+  },
+  "SNDK": {
+   "usa": "SNDK",
+   "ratio": "170:1",
+   "ratio_a": 170,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "Sandisk Corporation",
+   "divergente": false
+  },
+  "SNOW": {
+   "usa": "SNOW",
+   "ratio": "30:1",
+   "ratio_a": 30,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Snowflake Inc.",
+   "divergente": false
+  },
+  "SNP": {
+   "usa": "SNP",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "China Petroleum & Chem",
+   "divergente": false
+  },
+  "SONY": {
+   "usa": "SONY",
+   "ratio": "8:1",
+   "ratio_a": 8,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Sony Group Corporation",
+   "divergente": false
+  },
+  "SOYB": {
+   "usa": "SOYB",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "Teucrium Soybean Fund",
+   "divergente": false
+  },
+  "SPCE": {
+   "usa": "SPCE",
+   "ratio": "1:2",
+   "ratio_a": 1,
+   "ratio_b": 2,
+   "mercado": "NYSE",
+   "nombre": "Virgin Galactic",
+   "divergente": false
+  },
+  "SPCX": {
+   "usa": "SPCX",
+   "ratio": "50:1",
+   "ratio_a": 50,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "SPACE EXPLORATION TECHNOLOGIES CORP.",
+   "divergente": false
+  },
+  "SPGI": {
+   "usa": "SPGI",
+   "ratio": "45:1",
+   "ratio_a": 45,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "S&P Global Inc",
+   "divergente": false
+  },
+  "SPHQ": {
+   "usa": "SPHQ",
+   "ratio": "14:1",
+   "ratio_a": 14,
+   "ratio_b": 1,
+   "mercado": "NYSE ARCA",
+   "nombre": "Invesco S&P 500 quality ETF",
+   "divergente": false
+  },
+  "SPOT": {
+   "usa": "SPOT",
+   "ratio": "28:1",
+   "ratio_a": 28,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Spotify Technology S.A.",
+   "divergente": false
+  },
+  "SPXL": {
+   "usa": "SPXL",
+   "ratio": "25:1",
+   "ratio_a": 25,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "DIREXION DAILY S&P 500 BULL 3X",
+   "divergente": false
+  },
+  "SPY": {
+   "usa": "SPY",
+   "ratio": "60:1",
+   "ratio_a": 60,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "SPDR S&P 500",
+   "divergente": false
+  },
+  "STLA": {
+   "usa": "STLA",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Stellantis",
+   "divergente": false
+  },
+  "STNE": {
+   "usa": "STNE",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "StoneCo Ltd",
+   "divergente": false
+  },
+  "SUZ": {
+   "usa": "SUZ",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Suzano Papel E Celulose S.A.",
+   "divergente": false
+  },
+  "SUZB3": {
+   "usa": "SUZB3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Suzano S.A.",
+   "divergente": false
+  },
+  "SWKS": {
+   "usa": "SWKS",
+   "ratio": "21:1",
+   "ratio_a": 21,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Skyworks Solutions",
+   "divergente": false
+  },
+  "SYY": {
+   "usa": "SYY",
+   "ratio": "8:1",
+   "ratio_a": 8,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Sysco Corp.",
+   "divergente": false
+  },
+  "T": {
+   "usa": "T",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "At &T Inc.",
+   "divergente": false
+  },
+  "TCOM": {
+   "usa": "TCOM",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "TRIP.COM Group Ltd.",
+   "divergente": false
+  },
+  "TEAM": {
+   "usa": "TEAM",
+   "ratio": "47:1",
+   "ratio_a": 47,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "ATLASSIAN CORPORATION",
+   "divergente": false
+  },
+  "TEM": {
+   "usa": "TEM",
+   "ratio": "12:1",
+   "ratio_a": 12,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "TEMPUS AI INC",
+   "divergente": false
+  },
+  "TEN": {
+   "usa": "TEN",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Tenaris",
+   "divergente": false
+  },
+  "TGT": {
+   "usa": "TGT",
+   "ratio": "24:1",
+   "ratio_a": 24,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Target Corporation",
+   "divergente": false
+  },
+  "TIIAY": {
+   "usa": "TIIAY",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Telecom Italia S.P.A. Ordinary Shares",
+   "divergente": false
+  },
+  "TIMB": {
+   "usa": "TIMB",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Tim Participações S.A.",
+   "divergente": false
+  },
+  "TIMS3": {
+   "usa": "TIMS3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "TIM S.A.",
+   "divergente": false
+  },
+  "TJX": {
+   "usa": "TJX",
+   "ratio": "22:1",
+   "ratio_a": 22,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "TJX Companies Inc/The",
+   "divergente": false
+  },
+  "TLN": {
+   "usa": "TLN",
+   "ratio": "63:1",
+   "ratio_a": 63,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "TALEN ENERGY CORP",
+   "divergente": false
+  },
+  "TM": {
+   "usa": "TM",
+   "ratio": "15:1",
+   "ratio_a": 15,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Toyota Motor Corporation",
+   "divergente": false
+  },
+  "TMO": {
+   "usa": "TMO",
+   "ratio": "22:1",
+   "ratio_a": 22,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Thermo Fisher Scientific Inc.",
+   "divergente": false
+  },
+  "TMUS": {
+   "usa": "TMUS",
+   "ratio": "33:1",
+   "ratio_a": 33,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "T-mobile",
+   "divergente": false
+  },
+  "TQQQ": {
+   "usa": "TQQQ",
+   "ratio": "25:1",
+   "ratio_a": 25,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "ProShares UltraPro QQQ",
+   "divergente": false
+  },
+  "TRIP": {
+   "usa": "TRIP",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Tripadvisor, Inc.",
+   "divergente": false
+  },
+  "TRVV": {
+   "usa": "TRV",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "The Travelers Cos. Inc.",
+   "divergente": true
+  },
+  "TSLA": {
+   "usa": "TSLA",
+   "ratio": "15:1",
+   "ratio_a": 15,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Tesla, Inc.",
+   "divergente": false
+  },
+  "TSM": {
+   "usa": "TSM",
+   "ratio": "9:1",
+   "ratio_a": 9,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Taiwan Semiconductor Manufacturing",
+   "divergente": false
+  },
+  "TTE": {
+   "usa": "TTE",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "TotalEnergies SE",
+   "divergente": false
+  },
+  "TTM": {
+   "usa": "TTM",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Tata Motors Ltd",
+   "divergente": false
+  },
+  "TV": {
+   "usa": "TV",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Grupo Televisa S.A.",
+   "divergente": false
+  },
+  "TWLO": {
+   "usa": "TWLO",
+   "ratio": "36:1",
+   "ratio_a": 36,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Twilio Inc",
+   "divergente": false
+  },
+  "TWTR": {
+   "usa": "X",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Twitter, Inc.",
+   "divergente": true
+  },
+  "TXN": {
+   "usa": "TXN",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Texas Instruments Inc",
+   "divergente": false
+  },
+  "TXR": {
+   "usa": "TX",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Ternium S.A.",
+   "divergente": true
+  },
+  "UAL": {
+   "usa": "UAL",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "United Airlines Holdings Inc.",
+   "divergente": false
+  },
+  "UBER": {
+   "usa": "UBER",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Uber Technologies Inc.",
+   "divergente": false
+  },
+  "UGP": {
+   "usa": "UGP",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Ultrapar Participações S.A.",
+   "divergente": false
+  },
+  "UL": {
+   "usa": "UL",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Unilever PLC - Sponsored",
+   "divergente": false
+  },
+  "UN": {
+   "usa": "UN",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "NU Holdings Ltd/Cayman Islands",
+   "divergente": false
+  },
+  "UNH": {
+   "usa": "UNH",
+   "ratio": "33:1",
+   "ratio_a": 33,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "UnitedHealth Group Inc.",
+   "divergente": false
+  },
+  "UNP": {
+   "usa": "UNP",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Union Pacific Corp.",
+   "divergente": false
+  },
+  "UPST": {
+   "usa": "UPST",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "Upstart Hldgs Inc",
+   "divergente": false
+  },
+  "URA": {
+   "usa": "URA",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "Global X Uranium ETF",
+   "divergente": false
+  },
+  "URBN": {
+   "usa": "URBN",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Urban Outfitters INC.",
+   "divergente": false
+  },
+  "USB": {
+   "usa": "USB",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "U.S. Bancorp",
+   "divergente": false
+  },
+  "USO": {
+   "usa": "USO",
+   "ratio": "15:1",
+   "ratio_a": 15,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "United States Oil Fund",
+   "divergente": false
+  },
+  "V": {
+   "usa": "V",
+   "ratio": "18:1",
+   "ratio_a": 18,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Visa Inc",
+   "divergente": false
+  },
+  "VALE": {
+   "usa": "VALE",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Vale S.A.",
+   "divergente": false
+  },
+  "VALE3": {
+   "usa": "VALE3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Vale S.A.",
+   "divergente": false
+  },
+  "VEA": {
+   "usa": "VEA",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "Vanguard FTSE Developed Markets ETF",
+   "divergente": false
+  },
+  "VIG": {
+   "usa": "VIG",
+   "ratio": "39:1",
+   "ratio_a": 39,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "VANGUARD DIVIDEND APPRECIATION",
+   "divergente": false
+  },
+  "VIST": {
+   "usa": "VIST",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Vista Energy S.A.B. de C.V.",
+   "divergente": false
+  },
+  "VIV": {
+   "usa": "VIV",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Telefônica Brasil S.A.",
+   "divergente": false
+  },
+  "VIVT3": {
+   "usa": "VIVT3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Telefônica Brasil S.A.",
+   "divergente": false
+  },
+  "VOD": {
+   "usa": "VOD",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Vodafone Group Plc",
+   "divergente": false
+  },
+  "VRSN": {
+   "usa": "VRSN",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "Verisign, Inc.",
+   "divergente": false
+  },
+  "VRTX": {
+   "usa": "VRTX",
+   "ratio": "101:1",
+   "ratio_a": 101,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "VERTEX PHARMACEUTICALS INC",
+   "divergente": false
+  },
+  "VST": {
+   "usa": "VST",
+   "ratio": "26:1",
+   "ratio_a": 26,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "VISTRA CORPORATION",
+   "divergente": false
+  },
+  "VXX": {
+   "usa": "VXX",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "CBOE",
+   "nombre": "iPath Series B S&P 500 VIX",
+   "divergente": false
+  },
+  "VZ": {
+   "usa": "VZ",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Verizon Communications Inc.",
+   "divergente": false
+  },
+  "WBA": {
+   "usa": "WBA",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Walgreens Boots Alliance Inc.",
+   "divergente": false
+  },
+  "WBO": {
+   "usa": "WB",
+   "ratio": "6:1",
+   "ratio_a": 6,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Weibo Corporation",
+   "divergente": true
+  },
+  "WDC": {
+   "usa": "WDC",
+   "ratio": "92:1",
+   "ratio_a": 92,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "WESTERN DIGITAL CORP",
+   "divergente": false
+  },
+  "WEGE3": {
+   "usa": "WEGE3",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "B3",
+   "nombre": "Weg S.A.",
+   "divergente": false
+  },
+  "WELL": {
+   "usa": "WELL",
+   "ratio": "48:1",
+   "ratio_a": 48,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "WELLTOWER INC",
+   "divergente": false
+  },
+  "WFC": {
+   "usa": "WFC",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Wells Fargo & Co.",
+   "divergente": false
+  },
+  "WMT": {
+   "usa": "WMT",
+   "ratio": "18:1",
+   "ratio_a": 18,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Walmart Inc.",
+   "divergente": false
+  },
+  "XLB": {
+   "usa": "XLB",
+   "ratio": "18:1",
+   "ratio_a": 18,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "The Materials Select Sector SPDR Fund",
+   "divergente": false
+  },
+  "XLC": {
+   "usa": "XLC",
+   "ratio": "19:1",
+   "ratio_a": 19,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "The Communication Services Select Sector SPDR Fund",
+   "divergente": false
+  },
+  "XLE": {
+   "usa": "XLE",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "ENERGY SELECT SECTOR SPDR FUND",
+   "divergente": false
+  },
+  "XLF": {
+   "usa": "XLF",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "FINANCIAL SELECT SECTOR SPDR FUND",
+   "divergente": false
+  },
+  "XLI": {
+   "usa": "XLI",
+   "ratio": "28:1",
+   "ratio_a": 28,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "The Industrial Select Sector SPDR Fund",
+   "divergente": false
+  },
+  "XLK": {
+   "usa": "XLK",
+   "ratio": "46:1",
+   "ratio_a": 46,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "The Technology Select Sector SPDR Fund",
+   "divergente": false
+  },
+  "XLP": {
+   "usa": "XLP",
+   "ratio": "16:1",
+   "ratio_a": 16,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "The Consumer Staples Select Sector SPDR Fund",
+   "divergente": false
+  },
+  "XLRE": {
+   "usa": "XLRE",
+   "ratio": "9:1",
+   "ratio_a": 9,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "The Real Estate Select Sector SPDR Fund",
+   "divergente": false
+  },
+  "XLU": {
+   "usa": "XLU",
+   "ratio": "15:1",
+   "ratio_a": 15,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "Utilities Select Sector SPDR Fund",
+   "divergente": false
+  },
+  "XLV": {
+   "usa": "XLV",
+   "ratio": "29:1",
+   "ratio_a": 29,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "The Health Care Select Sector SPDR Fund",
+   "divergente": false
+  },
+  "XLY": {
+   "usa": "XLY",
+   "ratio": "43:1",
+   "ratio_a": 43,
+   "ratio_b": 1,
+   "mercado": "NYSE Arca",
+   "nombre": "The Consumer Discretionary Select Sector SPDR Fund",
+   "divergente": false
+  },
+  "XME": {
+   "usa": "XME",
+   "ratio": "30:1",
+   "ratio_a": 30,
+   "ratio_b": 1,
+   "mercado": "NYSE ARCA",
+   "nombre": "State Street SPDR S&P Metals & Mining ETF",
+   "divergente": false
+  },
+  "XOM": {
+   "usa": "XOM",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Exxon Mobil Corporation",
+   "divergente": false
+  },
+  "XP": {
+   "usa": "XP",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "XP Inc",
+   "divergente": false
+  },
+  "XPEV": {
+   "usa": "XPEV",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "New York",
+   "nombre": "XPENG INC",
+   "divergente": false
+  },
+  "XROX": {
+   "usa": "XRX",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Xerox Holding Corporation",
+   "divergente": true
+  },
+  "XYZ": {
+   "usa": "SQ",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Square Inc.",
+   "divergente": true
+  },
+  "YELP": {
+   "usa": "YELP",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Yelp Inc.",
+   "divergente": false
+  },
+  "YZCA": {
+   "usa": "YZCA",
+   "ratio": "2:1",
+   "ratio_a": 2,
+   "ratio_b": 1,
+   "mercado": "OTC US",
+   "nombre": "Yanzhou Coal Mining Co. Ltd.",
+   "divergente": false
+  },
+  "ZM": {
+   "usa": "ZM",
+   "ratio": "47:1",
+   "ratio_a": 47,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "Zoom Video Communications Inc.",
+   "divergente": false
+  }
+ },
+ "adrs": {
+  "ADGO": {
+   "usa": "AGRO",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Adecoagro S.A."
+  },
+  "BBAR": {
+   "usa": "BBAR",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Banco BBVA Argentina S.A."
+  },
+  "BIOX": {
+   "usa": "BIOX",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE American",
+   "nombre": "Bioceres Crop Solutions Corp."
+  },
+  "BMA": {
+   "usa": "BMA",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Banco Macro S.A."
+  },
+  "CEPU": {
+   "usa": "CEPU",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Central Puerto S.A."
+  },
+  "CRESY": {
+   "usa": "CRESY",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Cresud S.A.C.I.F. y A."
+  },
+  "DESP": {
+   "usa": "DESP",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Despegar.com Corp."
+  },
+  "EDN": {
+   "usa": "EDN",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Empresa Distribuidora y Comercializadora Norte S.A. (Edenor)"
+  },
+  "EDND": {
+   "usa": "EDN",
+   "ratio": "20:1",
+   "ratio_a": 20,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Edenor (CEDEAR)"
+  },
+  "GGAL": {
+   "usa": "GGAL",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Grupo Financiero Galicia S.A."
+  },
+  "GLOB": {
+   "usa": "GLOB",
+   "ratio": "18:1",
+   "ratio_a": 18,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Globant S.A."
+  },
+  "IRSA": {
+   "usa": "IRS",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "IRSA Inversiones y Representaciones S.A."
+  },
+  "LOMA": {
+   "usa": "LOMA",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Loma Negra C.I.A.S.A."
+  },
+  "MELI": {
+   "usa": "MELI",
+   "ratio": "120:1",
+   "ratio_a": 120,
+   "ratio_b": 1,
+   "mercado": "NASDAQ",
+   "nombre": "MercadoLibre Inc."
+  },
+  "PAM": {
+   "usa": "PAM",
+   "ratio": "25:1",
+   "ratio_a": 25,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Pampa Energía S.A."
+  },
+  "SATL": {
+   "usa": "SATL",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NASDAQ GS",
+   "nombre": "Satellogic Inc."
+  },
+  "SUPV": {
+   "usa": "SUPV",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Grupo Supervielle S.A."
+  },
+  "TEN": {
+   "usa": "TS",
+   "ratio": "1:1",
+   "ratio_a": 1,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Tenaris S.A."
+  },
+  "TEO": {
+   "usa": "TEO",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Telecom Argentina S.A."
+  },
+  "TGS": {
+   "usa": "TGS",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Transportadora de Gas del Sur S.A."
+  },
+  "TGSU2": {
+   "usa": "TGS",
+   "ratio": "5:1",
+   "ratio_a": 5,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Transportadora de Gas del Sur S.A. (CEDEAR)"
+  },
+  "TXR": {
+   "usa": "TX",
+   "ratio": "4:1",
+   "ratio_a": 4,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Ternium S.A."
+  },
+  "VIST": {
+   "usa": "VIST",
+   "ratio": "3:1",
+   "ratio_a": 3,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "Vista Energy S.A.B. de C.V."
+  },
+  "YPF": {
+   "usa": "YPF",
+   "ratio": "10:1",
+   "ratio_a": 10,
+   "ratio_b": 1,
+   "mercado": "NYSE",
+   "nombre": "YPF S.A."
+  }
+ }
+}
