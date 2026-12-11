@@ -20,6 +20,8 @@ COPY package.json server.js store.js ./
 COPY python ./python
 COPY public ./public
 COPY data/watchlists.example.json ./data/watchlists.example.json
+# tabla pública de ratios de CEDEARs (BYMA): sin esto el CCL queda apagado
+COPY data/cedears.json ./data/cedears.json
 COPY docs ./docs
 COPY licenses ./licenses
 COPY README.md LICENSE ./

@@ -813,21 +813,35 @@ function carteraGet(ruta) {
    dibujar el costo sobre el gráfico (que está en USD del subyacente) hay que
    pasar por el ratio del CEDEAR: 1 CEDEAR = ratio_b/ratio_a de la acción. */
 const CARTERA_DATA = process.env.CARTERA_DATA || '';  // opcional: mapas de CEDEARs
+
+/* Los ratios viajan con el repo (`data/cedears.json`): la tabla de BYMA es
+   pública y sin ella el CCL de referencia y el costo de los CEDEARs quedan
+   apagados. Si además hay un build de cartera propio (CARTERA_DATA), esa
+   versión pisa la del repo porque suele ser más fresca. */
+const CEDEAR_MAP = process.env.CEDEAR_MAP || path.join(__dirname, 'data', 'cedears.json');
 let ratiosCache = { t: 0, mapa: new Map() };
 
-function ratiosCedears() {
-  if (Date.now() - ratiosCache.t < 60 * 60 * 1000 && ratiosCache.mapa.size) return ratiosCache.mapa;
-  const mapa = new Map();
-  for (const f of ['cedear_map.json', 'adrs_argentinos.json']) {
-    try {
-      const j = JSON.parse(fs.readFileSync(path.join(CARTERA_DATA, f), 'utf8'));
-      const items = j.cedears || j.adrs || {};
-      for (const [ticker, e] of Object.entries(items)) {
+function sumarRatios(mapa, archivo) {
+  try {
+    const j = JSON.parse(fs.readFileSync(archivo, 'utf8'));
+    for (const grupo of [j.cedears, j.adrs, j.items]) {
+      for (const [ticker, e] of Object.entries(grupo || {})) {
         const a = Number(e.ratio_a), b = Number(e.ratio_b);
         if (!(a > 0) || !(b > 0)) continue;
         mapa.set(String(ticker).toUpperCase(), { usa: e.usa || ticker, ratio: a / b });
       }
-    } catch (_) { /* sin mapa: se cae al ratio 1 */ }
+    }
+  } catch (_) { /* archivo ausente o ilegible: se sigue con el resto */ }
+}
+
+function ratiosCedears() {
+  if (Date.now() - ratiosCache.t < 60 * 60 * 1000 && ratiosCache.mapa.size) return ratiosCache.mapa;
+  const mapa = new Map();
+  sumarRatios(mapa, CEDEAR_MAP);
+  if (CARTERA_DATA) {
+    for (const f of ['cedear_map.json', 'adrs_argentinos.json']) {
+      sumarRatios(mapa, path.join(CARTERA_DATA, f));
+    }
   }
   ratiosCache = { t: Date.now(), mapa };
   return mapa;
