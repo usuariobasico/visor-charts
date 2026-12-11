@@ -3911,6 +3911,7 @@
 
     chart = klinecharts.init('chart', {
       timezone: 'America/New_York',
+      scrollZoomEnabled: false,   // el zoom por rueda se maneja más abajo, anclado al cursor
       styles: STYLES,
       customApi: shortDates,
       layout: [
@@ -3919,6 +3920,44 @@
       ],
     });
     if (!chart) { setStatus('no se pudo inicializar el chart', true); return; }
+
+    /* ---------- zoom con la rueda, anclado al cursor ----------
+       La lib mantiene el borde derecho: al acercar, la ventana se corría a la
+       izquierda y el precio que estabas mirando se escapaba. Acá se toma la vela
+       que está debajo del puntero, se cambia el ancho de barra y se reencuadra
+       para que esa misma vela siga en el mismo píxel. */
+    let tokenZoom = 0;
+    {
+      const zona = document.getElementById('chart');
+      if (zona) zona.addEventListener('wheel', (ev) => {
+        if (ev.ctrlKey) return;                     // pellizco del trackpad
+        ev.preventDefault();
+        const rect = zona.getBoundingClientRect();
+        const coord = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+        const r0 = chart.getVisibleRange();
+        const bar0 = Number(chart.getBarSpace()) || 4;
+        const bar1 = Math.min(60, Math.max(1.2, bar0 * Math.exp(-ev.deltaY * 0.0018)));
+        if (Math.abs(bar1 - bar0) < 0.001) return;
+        const idxAncla = r0.from + coord.x / bar0;
+        chart.setBarSpace(bar1, 0);
+        // scrollToDataIndex ubica el índice pedido cerca del borde derecho con
+        // un corrimiento fijo: se mide en el frame siguiente y se descuenta.
+        const miToken = ++tokenZoom;
+        let pedido = null;
+        const paso = (i) => {
+          if (miToken !== tokenZoom || i > 6) return;
+          const r = chart.getVisibleRange();
+          const b = Number(chart.getBarSpace()) || bar1;
+          const err = (r.from + coord.x / b) - idxAncla;
+          if (Math.abs(err) <= 0.5) return;
+          const corrimiento = pedido == null ? 0 : r.to - pedido;
+          pedido = Math.round(r.to - err - corrimiento);
+          chart.scrollToDataIndex(pedido, 0);
+          requestAnimationFrame(() => paso(i + 1));
+        };
+        requestAnimationFrame(() => paso(0));
+      }, { passive: false });
+    }
 
     chart.setPriceVolumePrecision(2, 0);
     chart.setOffsetRightDistance(isMobile ? 12 : 40);
