@@ -72,6 +72,7 @@
   };
 
   let chart = null;
+  let tokenZoom = 0;   // corta los reencuadres de zoom pendientes
   // Hook de depuración (playwright y consola): no cambia nada del comportamiento.
   window.__visor = { get chart() { return chart; }, get state() { return state; } };
 
@@ -1110,6 +1111,7 @@
       if (bar < 1.2) chart.setBarSpace(1.2);
     } catch (e) { console.warn('zoom:', e.message); }
     guardarVista();
+    rellenarTrasZoom();
   }
 
   function resetVista() {
@@ -2787,6 +2789,32 @@
     try { chart.scrollToDataIndex(n - 1); } catch (_) {}
   }
 
+  /** Después de un zoom hay que revisar si la vista se pasó del primer dato.
+      El arrastre dispara onScroll, pero cambiar el ancho de barra no: por eso al
+      alejar quedaba una franja vacía a la izquierda hasta mover el gráfico. */
+  let tRellenoZoom = 0;
+  function rellenarTrasZoom() {
+    tokenZoom++;                    // frenar cualquier reencuadre pendiente
+    clearTimeout(tRellenoZoom);
+    tRellenoZoom = setTimeout(async () => {
+      for (let i = 0; i < 4; i++) {
+        // si otra carga está en vuelo, esperarla en vez de abandonar
+        while (ampliando) await new Promise((r) => setTimeout(r, 200));
+        const antes = chart && chart.getDataList ? chart.getDataList().length : 0;
+        const ok = await ampliarHistorial();
+        if (!ok) break;
+        // applyNewData rearma el gráfico: esperar a que quede listo
+        await new Promise((r) => setTimeout(r, 250));
+        const despues = chart.getDataList().length;
+        if (despues <= antes) break;
+        const v = chart.getVisibleRange();
+        if (v && v.from > 3) return;
+      }
+      clampIzquierda();
+      guardarVista();
+    }, 180);
+  }
+
   /** Cartel de "acá empieza la historia" cuando ya no hay más velas atrás. */
   function pintarInicioHistoria(ctx, lista, bounding, xAxis) {
     if (!lista.length || state.cargado !== 'MAX') return;
@@ -3926,7 +3954,6 @@
        izquierda y el precio que estabas mirando se escapaba. Acá se toma la vela
        que está debajo del puntero, se cambia el ancho de barra y se reencuadra
        para que esa misma vela siga en el mismo píxel. */
-    let tokenZoom = 0;
     {
       const zona = document.getElementById('chart');
       if (zona) zona.addEventListener('wheel', (ev) => {
@@ -3956,6 +3983,7 @@
           requestAnimationFrame(() => paso(i + 1));
         };
         requestAnimationFrame(() => paso(0));
+        rellenarTrasZoom();
       }, { passive: false });
     }
 
