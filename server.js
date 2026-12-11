@@ -971,8 +971,9 @@ async function refCclSerie() {
     if (!ratio) return;
     const us = new Map();
     try {
-      // el precio en dólares es el del subyacente, no el del ticker local
-      for (const v of store.leerVelas(rv.usa || clave, '1d')) us.set(fechaDeTs(v.timestamp), v.close);
+      // el precio en dólares es el del subyacente, no el del ticker local;
+      // cierresDe baja la serie si todavía no está en la caché (clon nuevo)
+      for (const [fecha, close] of await cierresDe(rv.usa || clave)) us.set(fecha, close);
     } catch (_) { return; }
     if (!us.size) return;
     const ba = await serieBa(local);
@@ -1048,9 +1049,10 @@ async function cclDe(symbol) {
     ratio = conRatio.length ? conRatio[conRatio.length - 1] : 1;
   }
 
+  // cierresDe baja la serie del subyacente si todavía no está en la caché
   const us = new Map();
   try {
-    for (const v of store.leerVelas(local, '1d')) us.set(fechaDeTs(v.timestamp), v.close);
+    for (const [fecha, close] of await cierresDe(local)) us.set(fecha, close);
   } catch (_) {}
 
   const ba = await serieBa(local);
