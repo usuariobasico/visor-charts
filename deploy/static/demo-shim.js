@@ -194,9 +194,18 @@
     var barra = document.createElement('div');
     barra.title = 'Demo estática: los datos son una foto de la última rueda, no hay backend';
     barra.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;padding:5px 10px;background:#0b1220;color:#9fb3c8;font:11px/1.3 system-ui,sans-serif;text-align:center;border-top:1px solid #1c2636;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-    barra.innerHTML = 'Demo estática · datos de la última rueda · <a href="https://github.com/usuariobasico/visor-charts" style="color:#59a7ff;text-decoration:none">GitHub</a>';
+    barra.textContent = 'Demo estática · datos de la última rueda';
     document.body.appendChild(barra);
     document.body.style.paddingBottom = '26px';
+    /* El link al repo se agrega sólo si el manifest trae una URL publicada. */
+    cargar('demo-data/manifest.json').then(function (m) {
+      if (!m || !m.repo) return;
+      var a = document.createElement('a');
+      a.href = m.repo;
+      a.textContent = ' · código';
+      a.style.cssText = 'color:#59a7ff;text-decoration:none';
+      barra.appendChild(a);
+    }).catch(function () {});
 
     /* Sin backend no hay velas intradía: se desactivan esos dos botones. */
     var marcar = function () {

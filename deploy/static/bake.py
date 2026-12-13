@@ -61,6 +61,7 @@ def main() -> int:
     ap.add_argument("--api", default="http://127.0.0.1:8791")
     ap.add_argument("--out", default=str(REPO / "dist"))
     ap.add_argument("--max-simbolos", type=int, default=0, help="0 = todos los de las listas")
+    ap.add_argument("--repo", default="", help="URL del repo para el banner (vacío = sin link)")
     ap.add_argument("--reusar-datos", action="store_true", help="no vuelve a bajar velas, sólo rehace el index")
     args = ap.parse_args()
     out = Path(args.out)
@@ -150,8 +151,9 @@ def main() -> int:
     for t in simbolos:
         try:
             e = get(args.api, f"/api/earnings?symbol={urllib.parse.quote(t)}", timeout=40)
-            if e.get("fechas"):
-                (earn_dir / (safe_name(t) + ".json")).write_text(json.dumps(e), "utf-8")
+            if not e.get("fechas"):
+                e = {"symbol": t, "fechas": []}
+            (earn_dir / (safe_name(t) + ".json")).write_text(json.dumps(e), "utf-8")
         except Exception:
             pass
         try:
@@ -175,6 +177,7 @@ def main() -> int:
         "generado": __import__("datetime").datetime.utcnow().isoformat(timespec="seconds") + "Z",
         "simbolos": simbolos,
         "ccl": CCL_SYMBOLS,
+        "repo": args.repo,
         "listo": True,
     }
     (datos / "manifest.json").write_text(json.dumps(meta, ensure_ascii=False), "utf-8")
