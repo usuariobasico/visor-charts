@@ -12,3 +12,6 @@ node_modules/
 .env
 *.bak*
 *.log
+
+# demo estática generada por deploy/static/bake.py
+dist/
