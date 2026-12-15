@@ -78,6 +78,8 @@
 
   // Etiquetas: 1h, 3h, 1d, 1s (semana), 1m (mes), 1a (año).
   const TF_UI = [
+    { label: '5m', api: '5m' },
+    { label: '15m', api: '15m' },
     { label: '1h', api: '1h' },
     { label: '3h', api: '3h' },
     { label: '1d', api: '1d' },
@@ -1080,7 +1082,11 @@
       const v = chart.getVisibleRange();
       const bar = Number(chart.getBarSpace());
       if (!v || !(bar > 0)) return;
-      localStorage.setItem(claveVista(), JSON.stringify({ bar, right: v.to, t: Date.now() }));
+      const lista = chart.getDataList ? chart.getDataList() : [];
+      // Se guarda la distancia al borde derecho, no el índice absoluto: así la
+      // vista sigue pegada al último precio cuando se agregan velas nuevas.
+      const fromRight = Math.max(0, (lista.length - 1) - v.to);
+      localStorage.setItem(claveVista(), JSON.stringify({ bar, fromRight, t: Date.now() }));
     } catch (_) {}
   }
 
@@ -1093,7 +1099,11 @@
     if (!g || !(g.bar > 0) || (Date.now() - (g.t || 0)) > VISTA_TTL) return false;
     try {
       chart.setBarSpace(Math.max(1.2, Math.min(60, g.bar)));
-      if (Number.isFinite(g.right)) chart.scrollToDataIndex(g.right);
+      const lista = chart.getDataList ? chart.getDataList() : [];
+      let target = null;
+      if (Number.isFinite(g.fromRight) && lista.length) target = (lista.length - 1) - g.fromRight;
+      else if (lista.length) target = lista.length - 1; // vistas viejas: al borde derecho
+      if (target != null) chart.scrollToDataIndex(Math.max(0, target));
       return true;
     } catch (_) { return false; }
   }
@@ -1149,7 +1159,7 @@
     setStatus('cargando datos…');
     try {
       // En intradía no se pide historia de más: son miles de velas por poco dibujo.
-      const intradia = state.tf === '1h' || state.tf === '3h';
+      const intradia = state.tf === '1h' || state.tf === '3h' || state.tf === '5m' || state.tf === '15m';
       const pedir = intradia ? state.range : (RANGO_DESCARGA[state.range] || state.range);
       const data = await api.bars(state.symbol, pedir, state.tf);
       state.cargado = pedir;
@@ -1172,7 +1182,10 @@
       const ventana = dentro > 0 ? dentro : data.bars.length;
       state.ventana = ventana;
       fitBars(ventana);
-      aplicarVista();
+      if (!aplicarVista()) {
+        // Sin vista guardada, quedar pegado a la última vela (la de hoy).
+        try { chart.scrollToRealTime(); } catch (_) {}
+      }
       const p = data.price != null ? data.price : data.bars[data.bars.length - 1].close;
       state.ultimoCierre = p;
       pintarChipCosto();
@@ -1192,6 +1205,96 @@
     } catch (e) {
       setStatus('error de datos: ' + e.message, true);
     }
+    arrancarLivePoll();
+  }
+
+  /** Polling del último tick: en 1d durante la rueda de NY, refresca la vela
+      en curso para que el precio siga al mercado sin tener que cambiar de
+      rango. Solo se aplica cuando tf es diario: en intradía el `setInterval`
+      interno de Yahoo ya devuelve velas frescas al pedir `/api/bars`. */
+  let liveTimer = null;
+  async function arrancarLivePoll() {
+    if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+    if (!chart || !state.symbol || !state.range) return;
+    if (state.tf !== '1d' && state.tf !== '5m' && state.tf !== '15m') return;
+    if (!(await ruedaAbierta())) return;
+    // Diaria: alcanza con 5 min. Intradía: 60 s para que la vela en curso siga al mercado.
+    const ms = state.tf === '1d' ? 5 * 60 * 1000 : 60 * 1000;
+    liveTimer = setInterval(refrescarTick, ms);
+  }
+  function pararLivePoll() {
+    if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+  }
+  let ruedaCache = { abierto: false, ts: 0 };
+  /** Estado de la rueda según el servidor (feriados + medias ruedas). Cachea 2 min.
+      Si el fetch falla, cae al cálculo local (sin feriados). */
+  async function ruedaAbierta() {
+    if (Date.now() - ruedaCache.ts < 2 * 60 * 1000) return ruedaCache.abierto;
+    try {
+      const r = await fetch('/api/rueda', { headers: { accept: 'application/json' } });
+      if (r.ok) {
+        const j = await r.json();
+        ruedaCache = { abierto: !!j.abierto, ts: Date.now() };
+        return ruedaCache.abierto;
+      }
+    } catch (_) { /* sin red: fallback local */ }
+    return mercadoNYAbierto();
+  }
+
+  function mercadoNYAbierto() {
+    const p = {};
+    for (const x of new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short',
+    }).formatToParts(new Date())) p[x.type] = x.value;
+    const minutos = Number(p.hour) * 60 + Number(p.minute);
+    const dow = p.weekday;
+    if (dow === 'Sat' || dow === 'Sun') return false;
+    return minutos >= 9 * 60 + 30 && minutos <= 16 * 60;
+  }
+  async function refrescarTick() {
+    if (!chart || !state.symbol) return;
+    if ((state.tf !== '1d' && state.tf !== '5m' && state.tf !== '15m') || !(await ruedaAbierta())) { pararLivePoll(); return; }
+    try {
+      const pedir = RANGO_DESCARGA[state.range] || state.range;
+      const data = await api.bars(state.symbol, pedir, state.tf);
+      if (!data || !Array.isArray(data.bars) || !data.bars.length) return;
+      const actuales = chart.getDataList ? chart.getDataList() : [];
+      const iguales = actuales.length === data.bars.length
+        && actuales[actuales.length - 1].timestamp === data.bars[data.bars.length - 1].timestamp;
+      if (iguales) {
+        // Solo refrescar precio y cambio en el chip; el chart no cambia.
+        const last = data.bars[data.bars.length - 1];
+        const prev = data.bars[data.bars.length - 2];
+        if (last && state.symbol === state.symbol) {
+          const p = data.price != null ? data.price : last.close;
+          state.ultimoCierre = p;
+          const chg = data.changePct;
+          const cls = chg == null ? '' : chg >= 0 ? 'up' : 'down';
+          if (typeof quoteEl !== 'undefined' && quoteEl) {
+            quoteEl.innerHTML = `${state.symbol} <span class="${cls}">${fmt(p, 2)}</span>` +
+              (chg == null ? '' : `<span class="pct ${cls}">${chg >= 0 ? '+' : ''}${fmt(chg, 2)}%</span>`);
+          }
+        }
+        return;
+      }
+      // La serie cambió: persistir la vista, refrescar y restaurar la posición.
+      let savedBar = null, savedFromRight = null;
+      try {
+        const v = chart.getVisibleRange && chart.getVisibleRange();
+        savedBar = Number(chart.getBarSpace());
+        const lista = chart.getDataList ? chart.getDataList() : [];
+        if (v && Number.isFinite(v.to) && lista.length) {
+          savedFromRight = Math.max(0, (lista.length - 1) - v.to);
+        }
+      } catch (_) {}
+      chart.applyNewData(data.bars);
+      if (savedBar > 0) { try { chart.setBarSpace(savedBar); } catch (_) {} }
+      if (savedFromRight != null) {
+        try { chart.scrollToDataIndex(Math.max(0, data.bars.length - 1 - savedFromRight)); } catch (_) {}
+      }
+      pintarChipCosto();
+    } catch (_) { /* silencio: el siguiente intento sigue */ }
   }
 
   /** Operaciones de la cartera para el símbolo actual (fecha → marca). */
@@ -1337,12 +1440,20 @@
 
   async function switchSymbol(symbol) {
     if (symbol === state.symbol) return;
+    pararLivePoll();
     guardarVista();
     if (mira.activo) cancelarDibujo();   // cambiar de ticker sale del modo dibujo
     clearTimeout(state.saveTimer);
     await saveNow();
     state.symbol = symbol;
     pintarBotonTicker();
+    // Mantener la dirección en sync con el gráfico (?ticker=). Sin esto, cambiar
+    // de papel por el desplegable dejaba la URL apuntando al ticker anterior.
+    try {
+      const u = new URL(location.href);
+      u.searchParams.set('ticker', symbol);
+      history.replaceState(null, '', u);
+    } catch (_) {}
     clearOverlays();
     state.redo.length = 0;
     hidratarCache(symbol);
@@ -1357,6 +1468,7 @@
   let tfAutoMax = false;
   async function switchRange(range) {
     if (range === state.range) return;
+    pararLivePoll();
     guardarVista();
     if (mira.activo) activarMira(false);
     state.range = range;
@@ -2556,7 +2668,7 @@
   async function cargarRef() {
     if (!state.comparar) return;
     try {
-      const intradia = state.tf === '1h' || state.tf === '3h';
+      const intradia = state.tf === '1h' || state.tf === '3h' || state.tf === '5m' || state.tf === '15m';
       const pedir = intradia ? state.range : (RANGO_DESCARGA[state.range] || state.range);
       const d = await api.bars(state.ref, pedir, state.tf);
       state.refBars = (d && d.bars) || [];
@@ -3248,7 +3360,7 @@
   }
 
   /* Konkorde 2.0 (Blai5). Estructura según las notas del script no oficial que
-     Fechas de referencia (4-jun-2023, 10-oct-2022), que siguen la descripción de
+     Se tomaron de un script no oficial (4-jun-2023, 10-oct-2022) que sigue la descripción de
      blai5.net al pie de la letra:
        - Son SEIS indicadores: cuatro de tendencia (RSI, MFI, Bandas de Bollinger
          y Estocástico) y dos de volumen: PVI (positive volume index) y NVI
@@ -3923,25 +4035,35 @@
     wireEditor();
     const isMobile = window.matchMedia('(max-width: 720px)').matches;
 
-    // en el celular, etiquetas de fecha cortas para que no se corte el eje
-    const shortDates = isMobile
-      ? {
-          formatDate: (dtf, timestamp, format, type) => {
-            const d = new Date(timestamp);
-            if (type === 2) {
-              const m = d.toLocaleDateString('es-AR', { month: 'short' }).replace('.', '');
-              return d.getMonth() === 0 ? `${m} ${String(d.getFullYear()).slice(2)}` : m;
-            }
-            return d.toLocaleDateString('es-AR');
-          },
-        }
-      : undefined;
+    // Las velas diarias se guardan a 00:00Z (fecha de rueda), pero el chart
+    // formatea en hora de NY: 00:00Z ya es el día anterior y todo el eje se
+    // corría un día (la vela de hoy aparecía como "ayer"). Acá, solo para
+    // mostrar, se ancla la fecha al mediodía UTC del mismo día.
+    const TFS_DIARIOS = new Set(['1d', '1w', '1M', '1y']);
+    const formatDateNY = (dtf, timestamp, format, type) => {
+      const ts = TFS_DIARIOS.has(state.tf) ? timestamp + 12 * 3600 * 1000 : timestamp;
+      const p = {};
+      try {
+        dtf.formatToParts(new Date(ts)).forEach((x) => { if (x.type !== 'literal') p[x.type] = x.value; });
+      } catch (_) { return ''; }
+      // En velas diarias el tooltip/crosshair no muestran hora.
+      if (TFS_DIARIOS.has(state.tf) && (type === 0 || type === 1)) {
+        return `${p.year}-${p.month}-${p.day}`;
+      }
+      if (isMobile && type === 2) {
+        const m = new Date(Date.UTC(+p.year, +p.month - 1, +p.day))
+          .toLocaleDateString('es-AR', { month: 'short', timeZone: 'UTC' }).replace('.', '');
+        return (+p.month === 1) ? `${m} ${String(p.year).slice(2)}` : m;
+      }
+      const map = { YYYY: p.year, MM: p.month, DD: p.day, HH: p.hour === '24' ? '00' : p.hour, mm: p.minute, ss: p.second };
+      return format.replace(/YYYY|MM|DD|HH|mm|ss/g, (k) => map[k]);
+    };
 
     chart = klinecharts.init('chart', {
       timezone: 'America/New_York',
       scrollZoomEnabled: false,   // el zoom por rueda se maneja más abajo, anclado al cursor
       styles: STYLES,
-      customApi: shortDates,
+      customApi: { formatDate: formatDateNY },
       layout: [
         { type: 'candle', content: ['candle'], options: { id: 'candle_pane' } },
         { type: 'xAxis' },
