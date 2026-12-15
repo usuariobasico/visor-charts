@@ -17,6 +17,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { spawn } = require('child_process');
 const store = require('./store');
+const MERCADO = require('./lib/mercado');
 // data.sec.gov resuelve IPv6 que en esta red no sale; sin esto fetch falla
 try { require('dns').setDefaultResultOrder('ipv4first'); } catch (_) {}
 
@@ -40,7 +41,7 @@ const CACHE_TTL_MS = 10 * 60 * 1000;
 const INTRADAY_TTL_MS = 5 * 60 * 1000;
 
 // Qué representa cada vela. 1s = semana, 1M = mes, 1y = año (etiquetas del usuario: 1s/1m/1a).
-const TFS = ['1h', '3h', '1d', '1w', '1M', '1y'];
+const TFS = ['1h', '3h', '1d', '1w', '1M', '1y', '5m', '15m'];
 
 // Símbolos que siempre están en el navegador de tickers. El resto se completa
 // con lo que haya en las listas y en el libro de operaciones.
@@ -327,6 +328,19 @@ async function fetchIntradayYf(symbol, alcance) {
   return { symbol, source: `yfinance-1h-${alcance}`, updatedAt: Date.now(), bars: j.bars };
 }
 
+/** Velas reales de 5m/15m vía yfinance (mismo camino que 1h). */
+async function fetchIntraYfInterval(symbol, interval, periodo) {
+  const script = path.join(__dirname, 'python', 'fetch_intra.py');
+  const { stdout } = await execFileP('python3', [script, symbol, interval, periodo], {
+    timeout: 180000,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const j = JSON.parse(stdout);
+  if (j.error) throw new Error(j.error);
+  if (!Array.isArray(j.bars) || !j.bars.length) throw new Error('sin velas');
+  return { symbol, source: `yfinance-${interval}-${periodo}`, updatedAt: Date.now(), bars: j.bars };
+}
+
 async function fetchIntraday1h(symbol) {
   const cacheFile = path.join(CACHE, `${symbol}_intraday_1h.json`);
   const guardadas = store.resumen(symbol, '1h').n;
@@ -598,9 +612,10 @@ function partesNY(ms) {
 /** Última rueda que ya debería estar cerrada (para saber si hay que actualizar). */
 function ruedaEsperada(ms = Date.now()) {
   let t = ms;
-  for (let i = 0; i < 12; i++) {
-    const { dia, minutos, dow } = partesNY(t);
-    if (dow === 'Sat' || dow === 'Sun') { t -= 86400000; continue; }
+  for (let i = 0; i < 20; i++) {
+    const { dia, minutos } = partesNY(t);
+    // Día no hábil (fin de semana o feriado NYSE): retroceder.
+    if (MERCADO.cierreDelDia(dia) == null) { t -= 86400000; continue; }
     if (i === 0 && minutos < 18 * 60) { t -= 86400000; continue; }
     return dia;
   }
@@ -608,9 +623,14 @@ function ruedaEsperada(ms = Date.now()) {
 }
 
 function enRueda(ms = Date.now()) {
-  const { minutos, dow } = partesNY(ms);
-  if (dow === 'Sat' || dow === 'Sun') return false;
-  return minutos >= 9 * 60 + 30 && minutos <= 20 * 60;
+  return MERCADO.estado(ms).abierto;
+}
+
+/** Ventana de gracia después del cierre: la vela diaria final suele llegar unos
+ *  minutos más tarde. Sirve para re-bajarla una última vez sin decir que hay rueda. */
+function enGraciaPostCierre(ms = Date.now()) {
+  const e = MERCADO.estado(ms);
+  return e.cierre != null && e.minutos > e.cierre && e.minutos <= 20 * 60;
 }
 
 /** Cadena de fuentes para el diario: StockAnalysis → Nasdaq → Yahoo. */
@@ -653,16 +673,28 @@ async function asegurarDiario(symbol) {
   const { n, ultimo } = store.resumen(symbol, '1d');
   const esperada = ruedaEsperada();
   const ultimoDia = ultimo ? new Date(ultimo).toISOString().slice(0, 10) : null;
-  if (n >= 60 && ultimoDia && ultimoDia >= esperada) return { source: 'base', actualizado: false };
+  // Durante la rueda la última vela diaria todavía se está formando: hay que
+  // re-bajarla para que su cierre/volumen no queden congelados a mitad de sesión
+  // (caso AAPL: 340.80 guardado vs 338.65 real). Fuera de rueda alcanza con tener
+  // la vela esperada ya guardada.
+  const activo = enRueda() || enGraciaPostCierre();
+  const formando = activo && ultimoDia === esperada;
+  if (!formando && n >= 60 && ultimoDia && ultimoDia >= esperada) {
+    return { source: 'base', actualizado: false };
+  }
 
-  // Si hay datos pero la red viene fallando, no martillamos: un intento cada 8 minutos.
+  // Si hay datos pero la red viene fallando, no martillamos: un intento cada 8 minutos
+  // (2 minutos mientras la rueda está abierta, para la vela en formación).
   const clave = `diario:${symbol}:intento`;
-  if (n > 0 && Date.now() - Number(store.getMeta(clave) || 0) < 8 * 60 * 1000) {
+  const esperaDiario = (enRueda() || enGraciaPostCierre()) ? 2 * 60 * 1000 : 8 * 60 * 1000;
+  if (n > 0 && Date.now() - Number(store.getMeta(clave) || 0) < esperaDiario) {
     return { source: 'base', actualizado: false };
   }
   store.setMeta(clave, Date.now());
   try {
     const r = await traerDiario(symbol, n < 60);
+    // La vela del día se guarda aunque esté en formación: el upsert la actualiza
+    // en cada visita, así el gráfico diario muestra el precio real del momento.
     store.guardarVelas(symbol, '1d', r.bars);
     return { source: r.source, actualizado: true, nuevas: r.bars.length };
   } catch (e) {
@@ -690,6 +722,28 @@ async function asegurarCompleto(symbol) {
 }
 
 /** Intradía: Yahoo horario (2 años) + Nasdaq minuto a minuto (rueda en curso). */
+/** Series intradía finas (5m / 15m). Yahoo permite hasta 60 días de histórico
+ *  en ambas resoluciones; guardamos lo que venga y el cliente decide cuánto ver. */
+const PERIODOS_INTRA = { '5m': '5d', '15m': '1mo' };
+
+async function asegurarSerieIntra(symbol, tf) {
+  const periodo = PERIODOS_INTRA[tf];
+  if (!periodo) return false;
+  const clave = `intra:${tf}:${symbol}:intento`;
+  const espera = enRueda() ? 60 * 1000 : 30 * 60 * 1000;
+  if (Date.now() - Number(store.getMeta(clave) || 0) < espera) return false;
+  store.setMeta(clave, Date.now());
+  try {
+    const r = await fetchIntraYfInterval(symbol, tf, periodo);
+    const n = store.guardarVelas(symbol, tf, r.bars);
+    console.log(`intradía ${tf} ${symbol}: ${n} velas`);
+    return true;
+  } catch (e) {
+    console.error(`intradía ${tf} ${symbol}: ${e.name || ''} ${e.message}`);
+    return false;
+  }
+}
+
 async function asegurarIntradia(symbol) {
   const marcas = [];
   const kY = `yahoo1h:${symbol}:intento`;
@@ -745,6 +799,44 @@ function velasHorarias(symbol) {
 /** Arma la respuesta del gráfico leyendo la base propia (la red solo se toca si está vieja). */
 async function fetchBars(symbol, rangeKey, tfRaw) {
   const tf = TFS.includes(tfRaw) ? tfRaw : '1d';
+  if (tf === '5m' || tf === '15m') {
+    // Velas intradía REALES: se bajan de yfinance a la serie propia '5m'/'15m'.
+    // Nunca se derivan de la serie diaria (eso daba velas diarias disfrazadas).
+    await asegurarSerieIntra(symbol, tf);
+    const velas = store.leerVelas(symbol, tf, 0)
+      .map((b) => ({ ...b, session: 'regular' }))
+      .sort((a, b) => a.timestamp - b.timestamp); // ascendente: el chart lo exige
+    const bars = velas;
+
+    // Cambio porcentual contra el cierre de la rueda anterior.
+    const diarias = store.leerVelas(symbol, '1d', 0).sort((a, b) => a.timestamp - b.timestamp);
+    const precio = bars.length ? bars[bars.length - 1].close : null;
+    let prevCierre = null;
+    if (diarias.length) {
+      // buscar el último cierre diario que no sea el día de la última vela intradía
+      const diaIntra = bars.length ? new Date(bars[bars.length - 1].timestamp).toISOString().slice(0, 10) : null;
+      for (let i = diarias.length - 1; i >= 0; i--) {
+        if (new Date(diarias[i].timestamp).toISOString().slice(0, 10) !== diaIntra) { prevCierre = diarias[i].close; break; }
+      }
+    }
+    const changePct = (precio != null && prevCierre) ? ((precio - prevCierre) / prevCierre) * 100 : null;
+
+    const aviso = bars.length ? null : `sin velas ${tf} todavía`;
+    return {
+      symbol,
+      range: rangeKey,
+      tf,
+      currency: 'USD',
+      price: precio,
+      changePct,
+      source: 'base',
+      actualizado: false,
+      aviso,
+      guardadas: bars.length,
+      updatedAt: Date.now(),
+      bars,
+    };
+  }
   const cfg = RANGES[rangeKey] || RANGES['1A'];
   let bars = [];
   let origen = '';
@@ -2424,6 +2516,11 @@ async function handle(req, res, url) {
   }
 
 
+  if (p === '/api/rueda') {
+    // Estado de la rueda NYSE según calendario (feriados y medias ruedas).
+    const e = MERCADO.estado();
+    return json(res, 200, e);
+  }
   if (p === '/api/symbols') {
     let conOps = [];
     try { conOps = await tickersConOps(); } catch (_) {}
