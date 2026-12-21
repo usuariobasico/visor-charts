@@ -21,7 +21,10 @@ operaciones** opcional para ver tu costo promedio sobre el gráfico.
 - Indicador **Konkorde** (Blai5) con patrones (primavera, arpón, pánico, espejo,
   abrazo del oso) y carteles BULL/BEAR.
 - Indicador de **CCL implícito del CEDEAR**: compara el precio local del papel
-  contra el de Wall Street y muestra la brecha contra la mediana del mercado.
+  contra el de Wall Street. La leyenda del panel muestra el precio del CEDEAR en
+  pesos y a qué precio quedaría con el **CCL promedio del mercado** (mediana del
+  CCL implícito de una canasta de papeles de volumen, recalculada en vivo
+  durante la rueda), más el CCL del papel y las dos patas del cálculo.
 - Dibujos ilimitados: tendencia, rayo, horizontal, vertical, caja, canal, fibo.
   Se guardan por ticker y sobreviven al reinicio.
 - Pan y zoom **anclado al cursor**: la vela que tenés bajo el puntero se queda
