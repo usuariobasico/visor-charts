@@ -12,7 +12,7 @@ const fs = require('fs');
 
 const { DatabaseSync } = require('node:sqlite');
 
-const DATA = process.env.VISOR_DATA || path.join(__dirname, 'data');
+const DATA = path.join(__dirname, 'data');
 fs.mkdirSync(DATA, { recursive: true });
 const FILE = path.join(DATA, 'velas.db');
 

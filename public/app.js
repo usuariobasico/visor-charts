@@ -63,6 +63,7 @@
     cclMap: null,      // fecha → {ccl, mercado}
     cclOps: [],        // operaciones con su CCL pagado
     cclInfo: null,     // resumen: actual, prom20, mercado_actual
+    cclLive: null,     // mismo resumen pero con los precios de la rueda en curso
     macd: (() => {
       try { return localStorage.getItem('visor.macd') === '1'; } catch (_) { return false; }
     })(),
@@ -266,7 +267,7 @@
   }
 
   /* ---------- marcas de operación (compra / venta) ----------
-     Segunda vuelta: nada de repintar la vela.
+     Nada de repintar la vela.
      Triángulo verde claro apuntando ARRIBA, debajo de la vela, el día que
      compró; triángulo rojo claro apuntando ABAJO, arriba de la vela, el día
      que vendió. Se dibujan siempre, con cualquier zoom.
@@ -1457,7 +1458,7 @@
     clearOverlays();
     state.redo.length = 0;
     hidratarCache(symbol);
-    state.cclMap = null; state.cclOps = []; state.cclInfo = null;
+    state.cclMap = null; state.cclOps = []; state.cclInfo = null; state.cclLive = null;
     cargarPrecalc(symbol);   // costo y fechas ya calculados: se pintan sin esperar velas
     await Promise.all([loadData(), loadDrawings()]);
     await Promise.all([cargarCosto(), cargarEarnings()]);
@@ -3360,7 +3361,7 @@
   }
 
   /* Konkorde 2.0 (Blai5). Estructura según las notas del script no oficial que
-     Se tomaron de un script no oficial (4-jun-2023, 10-oct-2022) que sigue la descripción de
+     publicados (4-jun-2023, 10-oct-2022), que siguen la descripción de
      blai5.net al pie de la letra:
        - Son SEIS indicadores: cuatro de tendencia (RSI, MFI, Bandas de Bollinger
          y Estocástico) y dos de volumen: PVI (positive volume index) y NVI
@@ -3409,7 +3410,7 @@
         { key: 'n0', title: '', type: 'line' },
       ],
       calc: (lista, ind) => {
-        // FÓRMULA LITERAL del script "Blai5 Konkorde" (Pine v2).
+        // FÓRMULA LITERAL del script "Blai5 Konkorde" (Pine v2) de referencia.
         // Ya no hay interpretación: cada línea está copiada del original.
         const [pEmaVol, pMfi, pBB, pMult, pRsi, pEst, pEstSuav] =
           ind.calcParams || [15, 14, 25, 2, 14, 21, 3];
@@ -3789,15 +3790,87 @@
     return new Date(Number(ts)).toISOString().slice(0, 10);
   }
 
+  /** Leyenda del panel CCL, dibujada en el canvas del panel.
+   *
+   *  OJO con las coordenadas: KLineChart le da a cada panel su propio canvas y
+   *  el contexto ya viene con el origen en la esquina del panel (transform
+   *  identidad), así que hay que dibujar en coordenadas LOCALES. Si se usan las
+   *  globales de `bounding` el texto cae fuera del canvas y se recorta: es lo
+   *  que hacía que la leyenda "no apareciera" aunque el código se ejecutara.
+   */
+  function dibujarLeyenda(ctx, info) {
+    const ancho = Math.max(120, (ctx.canvas ? ctx.canvas.width : 320) - 58);
+    let l1 = '';
+    let l2 = '';
+    if (info.actual == null) {
+      l1 = 'Sin serie en pesos (no es CEDEAR .BA)';
+    } else {
+      const n0 = (v) => num(v, 0);
+      const n2 = (v) => num(v, 2);
+      const sig = (v) => (v == null ? '' : ` (${v > 0 ? '+' : ''}${num(v, 1)}%)`);
+      const marca = info.vivo
+        ? ' ●' + (info.lag_local_min > 15 && info.papel_hora ? ` ${info.papel_hora}` : '')
+        : (info.fecha ? ` · cierre ${info.fecha.slice(8)}-${info.fecha.slice(5, 7)}` : '');
+      // El objetivo es el CCL PROMEDIO DEL MERCADO (canasta de papeles de
+      // volumen), la referencia para operar. La media de 20 ruedas del propio
+      // papel es otra cosa y va en la línea de texto debajo del gráfico.
+      l1 = `CEDEAR $${n2(info.precio_cedear)} → al CCL promedio: $${n2(info.precio_mercado)}${sig(info.dist_mercado)}`;
+      l2 = `CCL ${n0(info.actual)}${marca} · mercado ${n0(info.mercado_actual)}` +
+           (info.mercado_live && info.mercado_papeles ? ` (${info.mercado_papeles})` : '') +
+           ` · US$ ${n2(info.accion_usd)} × ${n0(info.ratio)}`;
+    }
+    const fuentes = [10.5, 10, 9.5, 9, 8.5, 8];
+    let tam = fuentes[fuentes.length - 1];
+    for (const t of fuentes) {
+      ctx.font = `700 ${t}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+      const w1 = ctx.measureText(l1).width;
+      ctx.font = `500 ${t}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+      const w2 = l2 ? ctx.measureText(l2).width : 0;
+      if (Math.max(w1, w2) <= ancho) { tam = t; break; }
+    }
+    const recorta = (txt, peso) => {
+      ctx.font = `${peso} ${tam}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+      if (ctx.measureText(txt).width <= ancho) return txt;
+      let t = txt;
+      while (t.length > 6 && ctx.measureText(t + '…').width > ancho) t = t.slice(0, -1);
+      return t + '…';
+    };
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    // fondo ajustado al texto (no una banda de lado a lado), para que se lea
+    // sobre la línea del CCL sin tapar el gráfico
+    const alto = l2 ? Math.round(tam * 2.7) : Math.round(tam * 1.5);
+    ctx.font = `700 ${tam}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+    let fondoW = ctx.measureText(l1).width;
+    if (l2) {
+      ctx.font = `500 ${tam}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+      fondoW = Math.max(fondoW, ctx.measureText(l2).width);
+    }
+    ctx.fillStyle = 'rgba(8, 12, 20, 0.72)';
+    ctx.fillRect(4, 3, Math.min(fondoW + 10, ancho), alto);
+    ctx.fillStyle = '#e6edf3';
+    ctx.fillText(recorta(l1, '700'), 8, 5);
+    if (l2) {
+      ctx.fillStyle = '#8a93a6';
+      ctx.fillText(recorta(l2, '500'), 8, 5 + tam + 3);
+    }
+    ctx.restore();
+  }
+
   function registrarCCL() {
     if (!window.klinecharts || !klinecharts.registerIndicator) return;
     klinecharts.registerIndicator({
       name: 'CCL_CEDEAR',
-      shortName: 'CCL',
+      // sin shortName: la fila de título del panel queda para la leyenda, si no
+      // se superponían (el nombre "CCL" ya va en la leyenda de abajo)
+      shortName: '',
       precision: 0,
+      // sin títulos: el rótulo con los valores va en la leyenda de abajo
+      // (el del mercado acá era el cierre y contradecía el valor en vivo)
       figures: [
-        { key: 'ccl', title: 'CCL CEDEAR: ', type: 'line' },
-        { key: 'ref', title: 'CCL mercado: ', type: 'line' },
+        { key: 'ccl', type: 'line' },
+        { key: 'ref', type: 'line' },
       ],
       calc: (lista) => {
         const m = state.cclMap || new Map();
@@ -3816,7 +3889,9 @@
       },
       draw: ({ ctx, kLineDataList, visibleRange, barSpace, xAxis, yAxis, bounding }) => {
         const ops = state.cclOps || [];
-        const info = state.cclInfo;
+        // si hay lectura en vivo de la rueda, manda sobre el cierre
+        const info = (state.cclLive && state.cclLive.vivo) ? state.cclLive : state.cclInfo;
+        if (bounding && isFinite(bounding.top)) state.cclTop = bounding.top;
         const desde = Math.max(0, visibleRange.from);
         const hasta = Math.min(kLineDataList.length - 1, visibleRange.to);
         ctx.save();
@@ -3836,13 +3911,23 @@
           ctx.strokeStyle = 'rgba(8,12,20,.85)';
           ctx.stroke();
         }
-        if (info && info.actual == null) {
-          ctx.font = '600 11px -apple-system, Segoe UI, sans-serif';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'top';
-          ctx.fillStyle = '#8a93a6';
-          ctx.fillText('Sin serie en pesos para este papel (no es CEDEAR .BA)', bounding.left + 6, bounding.top + 4);
+        // nivel del CCL en vivo: una guía punteada para ver de un vistazo si el
+        // papel está operando arriba o abajo de su propio dólar
+        if (state.cclLive && state.cclLive.vivo) {
+          const yv = yAxis.convertToPixel(state.cclLive.actual);
+          if (isFinite(yv) && yv >= bounding.top && yv <= bounding.bottom) {
+            ctx.save();
+            ctx.setLineDash([4, 3]);
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = 'rgba(0,230,118,0.55)';
+            ctx.beginPath();
+            ctx.moveTo(bounding.left, yv);
+            ctx.lineTo(bounding.right, yv);
+            ctx.stroke();
+            ctx.restore();
+          }
         }
+        if (info) dibujarLeyenda(ctx, info);
         ctx.restore();
       },
     });
@@ -3859,12 +3944,75 @@
   }
 
   function quitarCCL() {
+    pararCCLLive();
+    state.cclLive = null;
     if (!chart) return;
     try { if (panelTiene('ccl_pane', 'CCL_CEDEAR')) chart.removeIndicator('ccl_pane'); } catch (_) {}
   }
 
+  /** Línea de texto debajo del gráfico. La usan el cierre y el vivo. */
+  function pintarInfoCCL(i) {
+    const elInfo = $('#cclInfo');
+    if (!elInfo) return;
+    if (!i || i.actual == null) { elInfo.textContent = 'Sin serie en pesos para este papel'; return; }
+    const pct = i.prom20 ? ((i.actual - i.prom20) / i.prom20) * 100 : null;
+    const desvio = i.actual && i.mercado_actual
+      ? ` · ${i.actual >= i.mercado_actual ? '+' : ''}${num(((i.actual - i.mercado_actual) / i.mercado_actual) * 100, 1)}% vs mercado`
+      : '';
+    const mercado = i.mercado_actual
+      ? ` · mercado ${num(i.mercado_actual, 0)}` +
+        (i.mercado_live ? ' ●' : ` (${(i.mercado_fecha || '').slice(5)})`) +
+        (Array.isArray(i.mercado_fuente) && i.mercado_fuente.length
+          ? ` media de ${i.mercado_fuente.length} papeles` : '')
+      : '';
+    elInfo.textContent = `CCL ${num(i.actual, 0)}${i.vivo ? ' ● en vivo' : ''} · ratio ${num(i.ratio, 0)}` +
+      (i.precio_cedear ? ` · papel $${num(i.precio_cedear, 2)}` : '') +
+      (pct == null ? '' : ` · media 20r del papel: ${pct > 0 ? '+' : ''}${num(pct, 1)}%`) + desvio + mercado;
+  }
+
+  /* ---------- CCL en vivo ----------
+     Mientras la rueda está abierta se piden los últimos precios de las dos
+     patas cada 60 s (el servidor cachea 30 s) y se actualiza la leyenda sin
+     tocar la serie diaria: la media de 20 ruedas sigue siendo de cierres. Si
+     el mercado está cerrado no se consulta nada. */
+  let cclLiveTimer = null;
+  function pararCCLLive() {
+    if (cclLiveTimer) { clearInterval(cclLiveTimer); cclLiveTimer = null; }
+  }
+  async function cargarCCLLive() {
+    if (!state.ccl || !state.symbol) { pararCCLLive(); return; }
+    if (!(await ruedaAbierta())) {
+      // cerró la rueda: se vuelve al cierre para no dejar un "en vivo" rancio
+      if (state.cclLive) {
+        state.cclLive = null;
+        pintarInfoCCL(state.cclInfo);
+        try { chart.resize(); } catch (_) {}
+      }
+      return;
+    }
+    try {
+      const d = await apiJson(`/api/ccl-live?symbol=${encodeURIComponent(state.symbol)}`);
+      if (!d || !d.vivo) return;
+      // el papel pudo cambiar mientras viajaba el pedido
+      if (d.symbol && state.symbol && d.symbol !== state.symbol) return;
+      state.cclLive = d;
+      pintarInfoCCL(d);
+      // el panel no se repinta solo cuando llega el dato: forzamos el redibujo
+      // para que la leyenda del canvas muestre el valor nuevo
+      try { chart.resize(); } catch (_) {}
+      try { chart.resize(); } catch (_) {}
+    } catch (_) { /* el próximo intento sigue */ }
+  }
+  function arrancarCCLLive() {
+    pararCCLLive();
+    if (!state.ccl) return;
+    cargarCCLLive();
+    cclLiveTimer = setInterval(cargarCCLLive, 60 * 1000);
+  }
+
   async function cargarCCL() {
     if (!state.ccl) return;
+    state.cclLive = null;
     try {
       const d = await api.ccl(state.symbol);
       state.cclInfo = d && d.actual != null ? d : null;
@@ -3876,28 +4024,12 @@
       }
       state.cclMap = mapa;
       state.cclOps = (d && d.ops) || [];
-      const elInfo = $('#cclInfo');
-      if (elInfo) {
-        if (!state.cclInfo) elInfo.textContent = 'Sin serie en pesos para este papel';
-        else {
-          const i = state.cclInfo;
-          const pct = i.prom20 ? ((i.actual - i.prom20) / i.prom20) * 100 : null;
-          const desvio = i.actual && i.mercado_actual
-            ? ` · ${i.actual >= i.mercado_actual ? '+' : ''}${num(((i.actual - i.mercado_actual) / i.mercado_actual) * 100, 1)}% vs mercado`
-            : '';
-          const mercado = i.mercado_actual
-            ? ` · mercado ${num(i.mercado_actual, 0)} (${(i.mercado_fecha || '').slice(5)})` +
-              (Array.isArray(i.mercado_fuente) && i.mercado_fuente.length
-                ? ` media de ${i.mercado_fuente.length} papeles` : '')
-            : '';
-          elInfo.textContent = `CCL ${num(i.actual, 0)} · ratio ${num(i.ratio, 0)}` +
-            (pct == null ? '' : ` · prom 20: ${pct > 0 ? '+' : ''}${num(pct, 1)}%`) + desvio + mercado;
-        }
-      }
+      pintarInfoCCL(state.cclInfo);
       // el cálculo del indicador lee state.cclMap: hay que recrearlo para que
       // recalcule con la serie nueva
       if (state.ccl) { quitarCCL(); crearCCL(); }
       try { chart.resize(); } catch (_) {}
+      arrancarCCLLive();
     } catch (_) {
       state.cclInfo = null;
     }
@@ -4154,6 +4286,9 @@
     try {
       if (!new URLSearchParams(location.search).get('ticker')) abrirInicio();
     } catch (_) {}
+    // red de seguridad: si por lo que sea la portada no llega a abrirse, el visor
+    // no puede quedar oculto por la clase que se puso en el HTML
+    setTimeout(() => document.documentElement.classList.remove('arranque-inicio'), 6000);
   }
 
   /* ---------- portada: todas las listas de un vistazo ----------
@@ -4164,6 +4299,7 @@
   const inicioUI = {
     datos: null, cargando: false, modo: {},
     ordenListas: 'manual', ordenPapeles: 'manual',
+    ordenCartera: 'peso', ordenCarteraAsc: false, cartTodos: false,
     guardando: false, pendiente: false,
   };
 
@@ -4171,6 +4307,9 @@
     listas: [['manual', 'Manual'], ['dia', 'Día'], ['w5d', '5 ruedas'], ['w1m', '1 mes'], ['mcap', 'Capitalización'], ['vol', 'Volumen'], ['nombre', 'A-Z']],
     papeles: [['manual', 'Manual'], ['mcap', 'Cap.'], ['dia', 'Día'], ['w5d', '5R'], ['w1m', '1M'],
       ['vol', 'Vol. 1R'], ['vol5', 'Vol. 5R'], ['vol21', 'Vol. 1M'], ['nombre', 'A-Z']],
+    // cartera propia: el peso es cuánto representa el papel sobre el total
+    cartera: [['peso', 'Peso'], ['dia', 'Día'], ['w5d', '5R'], ['w1m', '1M'],
+      ['pnl_pct', 'Resultado'], ['valor_usd', 'Valor'], ['nombre', 'A-Z']],
   };
 
   const pctFmt = (v) => (v == null || !isFinite(v))
@@ -4199,6 +4338,8 @@
     const el = $('#inicio');
     if (!el) return;
     el.hidden = false;
+    // ya está la portada arriba: se puede mostrar el resto del visor
+    document.documentElement.classList.remove('arranque-inicio');
     document.body.classList.add('modal-abierto');
     cargarInicio();
   }
@@ -4285,6 +4426,13 @@
     };
     armar($('#sortListas'), 'listas', inicioUI.ordenListas);
     armar($('#sortPapeles'), 'papeles', inicioUI.ordenPapeles);
+    armar($('#sortCartera'), 'cartera', inicioUI.ordenCartera);
+    // la flechita del orden de la cartera: el mismo chip invierte el sentido
+    const sc = $('#sortCartera');
+    if (sc) {
+      const on = sc.querySelector('button[data-orden].on');
+      if (on) on.dataset.dir = inicioUI.ordenCarteraAsc ? 'asc' : 'desc';
+    }
   }
 
   // En las listas Cripto y Commodities el "ticker" es feo de leer (BTC-USD,
@@ -4298,11 +4446,95 @@
   };
   const etiquetaPapel = (t) => ALIAS_PAPEL[t] || String(t).replace(/-USD$/, '');
 
+  /** Mi cartera: solo los papeles que tengo, con peso y variaciones. */
+  function ordenarCartera(items) {
+    const k = inicioUI.ordenCartera;
+    const asc = !!inicioUI.ordenCarteraAsc;
+    const val = (it) => (k === 'nombre' ? (it.nombre || it.t) : it[k]);
+    return items.slice().sort((a, b) => {
+      const va = val(a), vb = val(b);
+      if (k === 'nombre') {
+        const r = String(va).localeCompare(String(vb), 'es');
+        return asc ? r : -r;
+      }
+      const na = (typeof va === 'number' && isFinite(va)) ? va : null;
+      const nb = (typeof vb === 'number' && isFinite(vb)) ? vb : null;
+      if (na == null && nb == null) return 0;
+      if (na == null) return 1;   // los que no tienen el dato, siempre al final
+      if (nb == null) return -1;
+      return asc ? na - nb : nb - na;
+    });
+  }
+
+  function pintarCartera() {
+    const cont = $('#icGrid');
+    const tot = $('#icTotal');
+    if (!cont) return;
+    const c = (inicioUI.datos || {}).cartera;
+    if (!c || !Array.isArray(c.items) || !c.items.length) {
+      if (tot) tot.textContent = '';
+      cont.innerHTML = '<div class="ini-pie">No pude leer las posiciones de la cartera.</div>';
+      return;
+    }
+    if (tot) {
+      const hora = new Date(c.actualizado || (inicioUI.datos && inicioUI.datos.actualizado) || Date.now())
+        .toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+      tot.textContent = `${c.papeles} papeles · US$ ${num(c.total_usd, 0)} · día ${pctFmt(c.dia && c.dia.med)} · ${hora}`;
+      // si una cuenta no respondió, el total está incompleto y hay que decirlo
+      if (c.parcial) {
+        const que = (c.faltan || []).join(', ');
+        tot.textContent += ` · ⚠️ falta ${que || 'una cuenta'}`;
+        tot.title = 'Una cuenta no respondió: el total y los pesos están incompletos. Tocá actualizar.';
+      }
+    }
+    const items = ordenarCartera(c.items);
+    const maxPeso = items.reduce((a, it) => Math.max(a, it.peso || 0), 1);
+    // en el celular 47 filas empujan todo lo demás: se corta y se despliega
+    const TOPE = 12;
+    const visibles = inicioUI.cartTodos ? items : items.slice(0, TOPE);
+    const cabecera = `<div class="ic-row cab" aria-hidden="true">
+        <span class="ic-t head">Papel</span>
+        <span class="ic-peso head">Peso en cartera</span>
+        <span class="ic-v head">Día</span>
+        <span class="ic-v head">5R</span>
+        <span class="ic-v head">1M</span>
+        <span class="ic-val head h-val">Valor</span>
+      </div>`;
+    cont.innerHTML = cabecera + visibles.map((it) => {
+      const ancho = Math.max(2, Math.min(100, ((it.peso || 0) / maxPeso) * 100));
+      const peso = it.peso == null ? '—' : num(it.peso, 1) + '%';
+      return `<button type="button" class="ic-row" data-t="${it.t}" title="${(it.nombre || it.t).replace(/"/g, '')} · ${num(it.cantidad, 0)} unidades · costo US$ ${num(it.costo_usd, 0)}">
+        <span class="ic-t">${etiquetaPapel(it.t)}</span>
+        <span class="ic-peso">
+          <span class="ic-bar"><span style="width:${ancho}%"></span></span>
+          <span class="ic-pct">${peso}</span>
+        </span>
+        <span class="ic-v ${clasePct(it.dia)}">${pctFmt(it.dia)}</span>
+        <span class="ic-v ${clasePct(it.w5d)}">${pctFmt(it.w5d)}</span>
+        <span class="ic-v ${clasePct(it.w1m)}">${pctFmt(it.w1m)}</span>
+        <span class="ic-val">US$ ${num(it.valor_usd, 0)}</span>
+      </button>`;
+    }).join('') + (items.length > TOPE
+      ? `<button type="button" id="icVerMas" class="ini-ref">${inicioUI.cartTodos ? 'ver menos' : `ver los ${items.length - TOPE} restantes`}</button>`
+      : '');
+
+    const mas = $('#icVerMas');
+    if (mas) mas.addEventListener('click', () => {
+      inicioUI.cartTodos = !inicioUI.cartTodos;
+      pintarCartera();
+    });
+
+    cont.querySelectorAll('button[data-t]').forEach((b) => {
+      b.addEventListener('click', () => abrirPapel(b.dataset.t));
+    });
+  }
+
   function pintarInicio() {
     const d = inicioUI.datos;
     if (!d) return;
 
     pintarChips();
+    pintarCartera();
 
     // franja global
     const g = d.global || {};
@@ -4545,16 +4777,29 @@
       if (ol && ORDENES.listas.some((x) => x[0] === ol)) inicioUI.ordenListas = ol;
       const op = localStorage.getItem('visor.ordenPapeles');
       if (op && ORDENES.papeles.some((x) => x[0] === op)) inicioUI.ordenPapeles = op;
+      const oc = localStorage.getItem('visor.ordenCartera');
+      if (oc) {
+        const [k, asc] = JSON.parse(oc);
+        if (ORDENES.cartera.some((x) => x[0] === k)) {
+          inicioUI.ordenCartera = k;
+          inicioUI.ordenCarteraAsc = !!asc;
+        }
+      }
     } catch (_) {}
 
     const clickChip = (e) => {
       const b = e.target.closest('button[data-orden]');
       if (!b) return;
-      const esListas = b.parentElement && b.parentElement.id === 'sortListas';
+      const cont = b.parentElement && b.parentElement.id;
       const k = b.dataset.orden;
-      if (esListas) {
+      if (cont === 'sortListas') {
         inicioUI.ordenListas = k;
         try { localStorage.setItem('visor.ordenListas', k); } catch (_) {}
+      } else if (cont === 'sortCartera') {
+        // mismo chip otra vez = invertir el sentido (peso: de mayor a menor y vuelta)
+        if (inicioUI.ordenCartera === k) inicioUI.ordenCarteraAsc = !inicioUI.ordenCarteraAsc;
+        else { inicioUI.ordenCartera = k; inicioUI.ordenCarteraAsc = false; }
+        try { localStorage.setItem('visor.ordenCartera', JSON.stringify([inicioUI.ordenCartera, inicioUI.ordenCarteraAsc])); } catch (_) {}
       } else {
         inicioUI.ordenPapeles = k;
         try { localStorage.setItem('visor.ordenPapeles', k); } catch (_) {}
@@ -4566,6 +4811,8 @@
     if (sl) sl.addEventListener('click', clickChip);
     const sp = $('#sortPapeles');
     if (sp) sp.addEventListener('click', clickChip);
+    const scart = $('#sortCartera');
+    if (scart) scart.addEventListener('click', clickChip);
 
     engancharArrastre($('#iniGrid'));
 

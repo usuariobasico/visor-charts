@@ -915,6 +915,54 @@ body {
 }
 
 /* ---------- portada: todas las listas de un vistazo ---------- */
+/* Mientras el visor arranca directo en la portada (sin ?ticker en la URL) no se
+   pinta nada del gráfico: antes asomaba la vela de SPY y después saltaba el panel. */
+html.arranque-inicio body > *:not(#inicio):not(#toast) { visibility: hidden; }
+/* Un cartel de carga en lugar de pantalla vacía mientras arma la portada. */
+html.arranque-inicio body::after {
+  content: 'Cargando las listas…';
+  position: fixed; inset: 0; z-index: 55;
+  display: flex; align-items: center; justify-content: center;
+  background: #0d1117; color: #8a9bb0;
+  font: 500 14px ui-sans-serif, system-ui, sans-serif;
+}
+/* ---------- Mi cartera: solo lo que tengo, ordenable por peso ---------- */
+.ini-cart {
+  border: 1px solid #1f2631; border-radius: 10px;
+  padding: 10px 12px 6px; margin-bottom: 14px;
+  background: #10161f;
+}
+.ic-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 10px; margin-bottom: 6px;
+}
+.ic-head h2 {
+  margin: 0; font-size: 13px; font-weight: 650;
+  letter-spacing: .04em; text-transform: uppercase; color: #8fa3bd;
+}
+.ic-total { font-size: 12px; color: #7d8fa8; }
+.ic-grid { display: flex; flex-direction: column; gap: 1px; margin: 4px 0 6px; }
+.ic-row {
+  display: grid; grid-template-columns: 74px 1fr 56px 56px 56px 72px;
+  align-items: center; gap: 8px;
+  padding: 6px 4px; border: 0; border-radius: 6px;
+  background: none; color: #c9d1d9; text-align: left;
+  font: inherit; cursor: pointer;
+}
+.ic-row:hover { background: #161d27; }
+.ic-t { font-weight: 650; font-size: 12px; letter-spacing: .02em; }
+.ic-peso { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ic-bar { flex: 1; height: 7px; border-radius: 4px; background: #1b2230; overflow: hidden; }
+.ic-bar span { display: block; height: 100%; background: #3f6ea8; }
+.ic-pct { font-size: 11px; color: #8fa3bd; min-width: 38px; text-align: right; }
+.ic-v { font-size: 11.5px; text-align: right; color: #8b97a8; }
+.ic-val { font-size: 11px; text-align: right; color: #7d8fa8; }
+.ic-row .head { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: #63717f; }
+@media (max-width: 720px) {
+  .ic-row { grid-template-columns: 58px 1fr 48px 48px 48px; gap: 6px; }
+  .ic-val { display: none; }
+  .ic-row .head.h-val { display: none; }
+}
 .ini-btn { padding: 0 8px; }
 .inicio {
   position: fixed; inset: 0; z-index: 60;
@@ -1036,3 +1084,10 @@ body {
 .ini-strip button.movible { cursor: grab; }
 .ini-card.drop-aqui { border-color: #1f6feb88; }
 .ini-hint { font-size: 11px; color: #6e7681; margin: -6px 0 10px; }
+
+#sortCartera button[data-dir="asc"]::after { content: ' ▲'; font-size: 9px; opacity: .8; }
+#sortCartera button[data-dir="desc"]::after { content: ' ▼'; font-size: 9px; opacity: .8; }
+/* fila de cabecera de la cartera: no se clickea */
+.ic-row.cab { cursor: default; padding-bottom: 2px; }
+.ic-row.cab:hover { background: none; }
+.ic-row.cab .head { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: #63717f; }

@@ -4,6 +4,18 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Visor propio — charts</title>
+<script>
+  /* 2026-12-20 — Sin ?ticker el visor abre la portada de listas, pero esa
+     portada recién se muestra al final del arranque del JS: mientras tanto se
+     alcanzaba a ver el gráfico de SPY, el ticker por defecto (el "flash" que
+     detectado). Acá se marca desde el HTML para que nada del gráfico se pinte
+     hasta que la portada esté arriba. */
+  try {
+    if (!new URLSearchParams(location.search).get('ticker')) {
+      document.documentElement.classList.add('arranque-inicio');
+    }
+  } catch (_) {}
+</script>
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -116,7 +128,7 @@
   </div>
 
     <!-- a la derecha: nombre de la app, versión y logo -->
-    <div class="brand"><span class="brand-name">Visor</span><span class="brand-ver" title="Versión del visor">v1.2.0</span><span class="brand-ico">📈</span></div>
+    <div class="brand"><span class="brand-name">Visor</span><span class="brand-ver" title="Versión del visor">v1.3.2</span><span class="brand-ico">📈</span></div>
   </header>
 
   <div id="chartwrap" class="chartwrap">
@@ -137,6 +149,17 @@
       </div>
     </div>
     <div class="ini-sorts">
+      <div class="ini-cart" id="iniCartera">
+        <div class="ic-head">
+          <h2>Mi cartera</h2>
+          <span class="ic-total" id="icTotal">—</span>
+        </div>
+        <div class="ini-sortrow">
+          <span class="sr-lbl">Orden</span>
+          <div class="sr-chips" id="sortCartera"></div>
+        </div>
+        <div id="icGrid" class="ic-grid"></div>
+      </div>
       <div class="ini-sortrow">
         <span class="sr-lbl">Listas</span>
         <div class="sr-chips" id="sortListas"></div>
@@ -212,7 +235,7 @@
   </footer>
 
   <script src="klinecharts.min.js"></script>
-  <script src="app.js?v=20261211-zoom2"></script>
+  <script src="app.js?v=20261221-sintitulo"></script>
 
   <div class="modal" id="listaModal" hidden>
     <div class="modal-box lm-box" role="dialog" aria-modal="true" aria-labelledby="lmTit">

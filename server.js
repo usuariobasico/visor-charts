@@ -887,9 +887,9 @@ const CARTERA_API = process.env.CARTERA_API || 'http://127.0.0.1:9000';
 const OPS_TTL_MS = 10 * 60 * 1000;
 const opsCache = new Map();
 
-function carteraGet(ruta) {
+function carteraGet(ruta, ms = 8000) {
   return new Promise((resolve) => {
-    const req = http.get(CARTERA_API + ruta, { timeout: 8000 }, (res) => {
+    const req = http.get(CARTERA_API + ruta, { timeout: ms }, (res) => {
       let body = '';
       res.setEncoding('utf8');
       res.on('data', (c) => { body += c; });
@@ -1044,10 +1044,14 @@ function fechaDeTs(ts) {
    MEDIANA de cada rueda: el promedio simple se lo lleva puesto un papel
    desarbitrado, la mediana no. */
 // [ticker local en BYMA, clave en el mapa de ratios]
+// Canasta para el CCL promedio del mercado: sólo papeles que SON CEDEAR (ratio
+// N:1 sobre la acción de EE.UU.). Una acción local como PAMP o YPFD tiene ratio
+// 1:1 y su "CCL" da 70 o 176, así que entraba a la canasta y la corrida entera
+// del promedio; el filtro de ±15% la descartaba, pero es ruido al pedo.
 const REF_BASKET = [
-  ['GGAL', 'GGAL'], ['YPFD', 'YPF'], ['PAMP', 'PAM'], ['MELI', 'MELI'],
-  ['AAPL', 'AAPL'], ['MSFT', 'MSFT'], ['NVDA', 'NVDA'], ['KO', 'KO'],
-  ['AMZN', 'AMZN'], ['CEPU', 'CEPU'],
+  ['GGAL', 'GGAL'], ['MELI', 'MELI'], ['AAPL', 'AAPL'], ['MSFT', 'MSFT'],
+  ['NVDA', 'NVDA'], ['KO', 'KO'], ['AMZN', 'AMZN'], ['CEPU', 'CEPU'],
+  ['TSM', 'TSM'], ['AVGO', 'AVGO'],
 ];
 let refCclCache = { t: 0, mapa: null, usados: [] };
 
@@ -1152,7 +1156,9 @@ async function cclDe(symbol) {
   for (const b of ba) {
     const c = us.get(b.fecha);
     if (!(c > 0)) continue;
-    serie.push({ fecha: b.fecha, ccl: +(b.cierre * ratio / c).toFixed(2) });
+    // se guardan las dos patas del cálculo: cierre del CEDEAR en pesos y cierre
+    // de la acción en dólares de la MISMA rueda (no es intradiario)
+    serie.push({ fecha: b.fecha, ccl: +(b.cierre * ratio / c).toFixed(2), precio: b.cierre, accion: c });
   }
 
   // CCL de mercado en las mismas fechas, para medir el desarbitraje. Sólo con
@@ -1187,6 +1193,20 @@ async function cclDe(symbol) {
   const ventana = serie.slice(-20).map((x) => x.ccl);
   const prom20 = ventana.length ? +(ventana.reduce((a, x) => a + x, 0) / ventana.length).toFixed(2) : null;
 
+  // ¿A qué precio en pesos tendría que estar el CEDEAR para que su CCL quede
+  // igual a la referencia? Despejando de CCL = precio_ars × ratio / accion_usd:
+  //     precio_ars = CCL_objetivo × accion_usd / ratio
+  const accionUsd = ult ? ult.accion : null;
+  const precioPara = (cclObj) =>
+    (cclObj > 0 && accionUsd > 0 && ratio > 0)
+      ? +(cclObj * accionUsd / ratio).toFixed(2) : null;
+  const precioAhora = ult ? ult.precio : null;
+  const precioProm20 = precioPara(prom20);
+  const precioMercado = precioPara(ultMercado);
+  const dist = (objetivo) =>
+    (objetivo > 0 && precioAhora > 0)
+      ? +(((objetivo - precioAhora) / precioAhora) * 100).toFixed(2) : null;
+
   return {
     symbol, local, ratio: +ratio.toFixed(2),
     serie, mercado, ops, ops_descartadas: descartadasOps,
@@ -1195,7 +1215,153 @@ async function cclDe(symbol) {
     mercado_actual: ultMercado, mercado_fecha, mercado_fuente: ref.usados,
     desvio_pct: ult && ultMercado ? +(((ult.ccl - ultMercado) / ultMercado) * 100).toFixed(2) : null,
     prom20,
+    // de dónde sale el número, y qué precio lo devolvería a cada referencia
+    precio_cedear: precioAhora ? +precioAhora.toFixed(2) : null,
+    accion_usd: accionUsd ? +accionUsd.toFixed(2) : null,
+    precio_prom20: precioProm20,
+    precio_mercado: precioMercado,
+    dist_prom20: dist(precioProm20),
+    dist_mercado: dist(precioMercado),
     fuente: serie.length ? 'yahoo+.BA' : 'sin datos',
+  };
+}
+
+/* ---------- CCL en vivo ----------
+   Mientras la rueda está abierta el panel no puede quedarse con el cierre de
+   ayer: se piden los últimos precios de las dos patas (papel .BA y acción en
+   USD) y se recalcula el CCL con el mismo ratio. Los objetivos se recalculan
+   con el precio en dólares en vivo, porque son los pesos los que tienen que
+   ajustarse. La media de 20 ruedas NO se toca: sigue siendo de cierres. */
+const livePreciosCache = new Map();
+const LIVE_TTL_MS = 30 * 1000;
+
+function preciosEnVivo(local, usa) {
+  const hit = livePreciosCache.get(local);
+  if (hit && Date.now() - hit.t < LIVE_TTL_MS) return Promise.resolve(hit.datos);
+  return new Promise((resolve) => {
+    const py = spawn('python3',
+      [path.join(__dirname, 'python', 'fetch_live.py'), local, usa || local],
+      { timeout: 30000 });
+    let out = '';
+    py.stdout.on('data', (c) => { out += c; });
+    py.on('error', () => resolve(null));
+    py.on('close', () => {
+      let datos = null;
+      try { datos = JSON.parse(out); } catch (_) { datos = null; }
+      if (datos) livePreciosCache.set(local, { t: Date.now(), datos });
+      resolve(datos);
+    });
+  });
+}
+
+/* CCL promedio del mercado EN VIVO: el implícito de una canasta de papeles de
+   volumen (REF_BASKET), calculado con el último precio de las dos patas. Se usa
+   la mediana y se descarta lo que se aleja ±15%, porque un papel con el .BA sin
+   operar (o con el ratio desactualizado) mete un valor absurdo y corre la media.
+   La referencia es el promedio del mercado, no el
+   promedio de las 20 ruedas del propio papel. */
+const basketCache = { t: 0, datos: null };
+const BASKET_TTL_MS = 60 * 1000;
+
+function mediana(nums) {
+  const v = nums.slice().sort((a, b) => a - b);
+  const m = v[v.length >> 1];
+  return v.length % 2 === 0 ? (v[(v.length / 2) - 1] + m) / 2 : m;
+}
+
+function cclMercadoEnVivo() {
+  if (basketCache.datos && Date.now() - basketCache.t < BASKET_TTL_MS) {
+    return Promise.resolve(basketCache.datos);
+  }
+  const pares = REF_BASKET.map(([local, clave]) => `${local}:${clave}`);
+  return new Promise((resolve) => {
+    const py = spawn('python3',
+      [path.join(__dirname, 'python', 'fetch_basket.py'), ...pares], { timeout: 60000 });
+    let out = '';
+    py.stdout.on('data', (c) => { out += c; });
+    py.on('error', () => resolve(null));
+    py.on('close', () => {
+      let j = null;
+      try { j = JSON.parse(out); } catch (_) { j = null; }
+      if (!j || !Array.isArray(j.papers)) { resolve(null); return; }
+      const rMap = ratiosCedears();
+      const cada = [];
+      for (const p of j.papers) {
+        const rv = rMap.get(p.local);
+        const ratio = rv && rv.ratio > 0 ? rv.ratio : null;
+        if (!ratio || !(p.ars > 0) || !(p.usd > 0)) continue;
+        cada.push({ local: p.local, ccl: +(p.ars * ratio / p.usd).toFixed(2) });
+      }
+      if (cada.length < 3) { resolve(null); return; }
+      const med = mediana(cada.map((x) => x.ccl));
+      const cerca = cada.filter((x) => x.ccl > med * 0.85 && x.ccl < med * 1.15);
+      const usados = cerca.length >= 3 ? cerca : cada;
+      const datos = {
+        ccl: +mediana(usados.map((x) => x.ccl)).toFixed(2),
+        papeles: usados.length,
+        usados: usados.map((x) => x.local).sort(),
+        t: Date.now(),
+      };
+      basketCache.t = Date.now(); basketCache.datos = datos;
+      resolve(datos);
+    });
+  });
+}
+
+async function cclEnVivo(symbol) {
+  const base = await cclDe(symbol);
+  if (base.actual == null) return { ...base, vivo: false };
+  const rMap = ratiosCedears();
+  const rv = rMap.get(base.local) || rMap.get(symbol);
+  const usa = (rv && rv.usa) || base.local;
+  const live = await preciosEnVivo(base.local, usa);
+  // el "CCL promedio" del mercado se recalcula también en vivo con la canasta
+  // de papeles líquidos; si no se puede, queda el de cierres
+  const mercado = await cclMercadoEnVivo().catch(() => null);
+  const pLocal = live && live.local ? Number(live.local.precio) : null;
+  const pUsa = live && live.usa ? Number(live.usa.precio) : null;
+  // sin las dos patas no hay CCL: mejor el cierre que un número inventado
+  if (!(pLocal > 0) || !(pUsa > 0)) return { ...base, vivo: false };
+  const ratio = base.ratio;
+  const ccl = +(pLocal * ratio / pUsa).toFixed(2);
+  const para = (obj) => (obj > 0 ? +(obj * pUsa / ratio).toFixed(2) : null);
+  const dist = (obj) => (obj > 0 && pLocal > 0 ? +(((obj - pLocal) / pLocal) * 100).toFixed(2) : null);
+  // Yahoo entrega el .BA con atraso (hoy ~20 min) mientras el precio en dólares
+  // viene al día. Se informa la antigüedad de la pata en pesos para que el panel
+  // no haga pasar por "ahora" un precio de hace un rato.
+  const tsLocal = Date.parse(live.local.ts);
+  const lagLocal = isFinite(tsLocal) ? Math.max(0, Math.round((Date.now() - tsLocal) / 60000)) : null;
+  const horaLocal = isFinite(tsLocal)
+    ? new Date(tsLocal).toLocaleTimeString('es-AR', {
+        hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires',
+      })
+    : null;
+  // referencia principal: CCL promedio del mercado (canasta en vivo si se pudo)
+  const mercadoCcl = mercado && mercado.ccl > 0 ? mercado.ccl : base.mercado_actual;
+  const precioProm20 = para(base.prom20);
+  const precioMercado = para(mercadoCcl);
+  return {
+    ...base,
+    vivo: true,
+    hora_local: live.local.ts,
+    papel_hora: horaLocal,
+    lag_local_min: lagLocal,
+    hora_usa: live.usa.ts,
+    fuente_live: `último 1m (${live.local.fuente}/${live.usa.fuente})`,
+    actual: ccl,
+    precio_cedear: +pLocal.toFixed(2),
+    accion_usd: +pUsa.toFixed(2),
+    precio_prom20: precioProm20,
+    precio_mercado: precioMercado,
+    dist_prom20: dist(precioProm20),
+    dist_mercado: dist(precioMercado),
+    mercado_actual: mercadoCcl,
+    mercado_live: !!(mercado && mercado.ccl > 0),
+    mercado_papeles: mercado ? mercado.papeles : null,
+    mercado_usados: mercado ? mercado.usados : null,
+    mercado_fuente: mercado ? mercado.usados : base.mercado_fuente,
+    desvio_pct: mercadoCcl > 0
+      ? +(((ccl - mercadoCcl) / mercadoCcl) * 100).toFixed(2) : null,
   };
 }
 
@@ -1308,10 +1474,17 @@ async function normalizarOps(symbol, operaciones) {
   let viaUsd = 0, viaCcl = 0;
   const ops = [];
   for (const o of operaciones) {
-    const cands = candidatosUsd(o);
-    if (!cands.length) { descartadas++; continue; }
+    let cands = candidatosUsd(o);
     const ratioDecl = ratioDeOp(symbol, local, o);
     const cierre = cierreEn(cierres, o.fecha);
+    // ⚠️ 2026-12-18 — Si el boleto no trae dólar implícito y no hay CCL de esa
+    // fecha (boletos viejos de 2023-2024), antes la operación se DESCARTABA y
+    // desaparecía del gráfico y del costo (GGAL 11→3, LOMA 17→4, PAMP 17→3).
+    // Ahora se usa el cierre del día como precio en dólares: es lo que valía el
+    // papel cuando se operó, y queda marcado con via:'cierre'.
+    if (!cands.length && cierre > 0 && ratioDecl > 0) {
+      cands = [{ usd: cierre / ratioDecl, via: 'cierre' }];
+    }
 
     // Elegir, entre las lecturas posibles del boleto, la que mejor reconcilia
     // con el cierre real de ese día (siempre con el ratio declarado; recalibrar
@@ -1435,13 +1608,25 @@ function normalizarEntrada(datos, base = {}) {
 }
 
 /** Importa el ledger del broker. Solo reimporta los tickers cuya firma cambió. */
-async function importarDeCartera({ forzar = false } = {}) {
+let importandoProm = null;
+function importarDeCartera(opts = {}) {
+  // ⚠️ 2026-12-18 — sin este candado, dos importaciones a la vez (una siembra y
+  // un /api/ops/sync) se pisaban: cada una borra las filas `origen:cartera` del
+  // ticker y las vuelve a agregar, así que la última en guardar dejaba afuera
+  // las operaciones que la otra había traído.
+  if (importandoProm) return importandoProm;
+  importandoProm = importarDeCarteraUnico(opts).finally(() => { importandoProm = null; });
+  return importandoProm;
+}
+
+async function importarDeCarteraUnico({ forzar = false } = {}) {
   const l = leerLibro();
   let firmas;
   try { firmas = await firmasOps(); } catch (_) { return { importados: 0, sinCartera: true }; }
   if (!firmas.size) return { importados: 0, sinCartera: true };
 
   let cambiados = 0, agregadas = 0;
+  const cambiadosLista = [];
   // mismo filtro que el resto del visor: sin ONs ni papeles que no cotizan en EE.UU.
   const charts = [...firmas.keys()].filter((c) =>
     !SIN_GRAFICO.has(c) && /^[A-Z0-9.\-]{1,12}$/.test(c) && !SIN_GRAFICO.has(CHART_A_LOCAL[c] || c));
@@ -1469,18 +1654,47 @@ async function importarDeCartera({ forzar = false } = {}) {
         l.firmas[chart] = firma;
         agregadas += ops.length;
         cambiados++;
+        cambiadosLista.push(chart);
       } catch (_) { /* ese ticker queda como estaba */ }
     }));
   }
   if (cambiados) { l.sembrado = l.sembrado || new Date().toISOString(); guardarLibro(); }
-  return { importados: agregadas, tickers: cambiados };
+  return { importados: agregadas, tickers: cambiados, charts: cambiadosLista };
 }
 
 let sembrandoSrc = null;
+/* ⚠️ 2026-12-18 — la siembra sola no alcanzaba: con `sembrado` puesto la función
+   devolvía al toque y el libro quedaba congelado en la fecha del primer import
+   (la venta MEP de RBLX del 09-12 no aparecía ni en el gráfico ni en el listado).
+   Ahora, además de sembrar, sincroniza de forma incremental: `importarDeCartera`
+   pide /api/tickers y solo reimporta los tickers cuya firma (n|hasta) cambió.
+   El disparador real es el pipeline de mails (cron 20:00 → POST /api/ops/sync),
+   porque las operaciones solo cambian ahí; el chequeo por tiempo que queda acá
+   es una red de seguridad por si el aviso no llega (60 min, y cuando nada cambió
+   se resuelve con una sola consulta a /api/tickers). */
+const SINCRONIZAR_MS = 60 * 60 * 1000;
+let sincUltimo = 0;
+let sincProm = null;
+function sincronizarLibro() {
+  const ahora = Date.now();
+  if (sincProm) return sincProm;
+  if (ahora - sincUltimo < SINCRONIZAR_MS) return Promise.resolve();
+  sincUltimo = ahora;
+  sincProm = importarDeCartera({ forzar: false })
+    .then((r) => {
+      // si cambió un ticker, el costo cacheado en disco de ese ticker ya no sirve
+      if (r && Array.isArray(r.charts)) for (const c of r.charts) invalidarCosto(c);
+      return r;
+    })
+    .catch(() => {})
+    .finally(() => { sincProm = null; });
+  return sincProm;
+}
+
 function asegurarLibro() {
   const l = leerLibro();
   // 'sembrado' marca la primera importación completa: con ops a medias no sirve
-  if (l.sembrado) return Promise.resolve();
+  if (l.sembrado) return sincronizarLibro();
   if (!sembrandoSrc) {
     sembrandoSrc = importarDeCartera({ forzar: true })
       .then(() => {
@@ -2207,11 +2421,11 @@ async function resumenInicio(forzar) {
   // lo último bueno se sirve al toque: abrir la portada no debe esperar al monitor
   if (!forzar && iniCache.datos && ahora - iniCache.t < 90 * 1000) return iniCache.datos;
   if (iniPromesa) return iniPromesa;
-  iniPromesa = construirResumen().finally(() => { iniPromesa = null; });
+  iniPromesa = construirResumen(forzar).finally(() => { iniPromesa = null; });
   return iniPromesa;
 }
 
-async function construirResumen() {
+async function construirResumen(forzar = false) {
   const listas = leerListas().listas || [];
   let monitor = null;
   try {
@@ -2240,17 +2454,23 @@ async function construirResumen() {
     });
   }
 
+  // la cartera propia: qué papeles tiene y cuánto pesa cada uno
+  // el botón "actualizar" de la portada (?f=1) también refresca las posiciones
+  if (forzar) await refrescarTenencias().catch(() => {});
+  const ten = await tenencias().catch(() => ({ porChart: new Map(), faltan: [], actualizado: null }));
+  const posis = ten.porChart;
+
   // completar los que el monitor no tenga (o si está apagado) con la base local
   const faltan = [];
   const vistas = new Set();
-  for (const l of listas) {
-    for (const t of l.simbolos) {
-      if (vistas.has(t)) continue;
-      vistas.add(t);
-      const d = porTicker.get(t);
-      if (!d || d.dia == null || d.w5d == null || d.w1m == null) faltan.push(t);
-    }
-  }
+  const pedir = (t) => {
+    if (vistas.has(t)) return;
+    vistas.add(t);
+    const d = porTicker.get(t);
+    if (!d || d.dia == null || d.w5d == null || d.w1m == null) faltan.push(t);
+  };
+  for (const l of listas) for (const t of l.simbolos) pedir(t);
+  for (const c of posis.keys()) pedir(c);
   if (faltan.length) {
     try {
       const locales = store.ventanas(faltan);
@@ -2315,10 +2535,42 @@ async function construirResumen() {
     todos.push(it);
   }
 
+  // cartera: peso por valor de mercado, variaciones y resultado de cada papel
+  const filasCart = [...posis.values()].map((p) => {
+    const d = porTicker.get(p.chart) || {};
+    return {
+      t: p.chart,
+      nombre: d.nombre || p.local || p.chart,
+      cantidad: Math.round(p.cantidad * 10000) / 10000,
+      precio: d.precio ?? null,
+      valor_usd: r2(p.valor_usd),
+      costo_usd: r2(p.costo_usd),
+      pnl_usd: r2(p.valor_usd - p.costo_usd),
+      pnl_pct: p.costo_usd > 0 ? r2(((p.valor_usd - p.costo_usd) / p.costo_usd) * 100) : null,
+      dia: d.dia ?? null,
+      w5d: d.w5d ?? null,
+      w1m: d.w1m ?? null,
+    };
+  });
+  const totalCartera = filasCart.reduce((a, f) => a + f.valor_usd, 0);
+  for (const f of filasCart) f.peso = totalCartera > 0 ? r2((f.valor_usd / totalCartera) * 100) : null;
+  filasCart.sort((a, b) => b.valor_usd - a.valor_usd);
+
   const datos = {
     actualizado: Date.now(),
     fuente: monitor ? 'monitor' : 'local',
     listas: salida,
+    cartera: {
+      total_usd: r2(totalCartera),
+      papeles: filasCart.length,
+      actualizado: ten.actualizado || null,
+      parcial: ten.faltan.length > 0,
+      faltan: ten.faltan,
+      dia: resumirVentana(filasCart, 'dia'),
+      w5d: resumirVentana(filasCart, 'w5d'),
+      w1m: resumirVentana(filasCart, 'w1m'),
+      items: filasCart,
+    },
     global: {
       papelES: todos.length,
       dia: resumirVentana(todos, 'dia'),
@@ -2472,6 +2724,93 @@ function resumirVentana(items, campo) {
 
 const r2 = (v) => Math.round(v * 100) / 100;
 
+/* ---------- tenencia: qué papeles hay y cuánto pesa cada uno ----------
+   Las posiciones salen del ledger de los brokers (serve.py), que ya trae
+   `valor_usd` por papel. Acá se suman por símbolo de gráfico (PAMP/PAM son el
+   mismo papel) para poder mostrar la cartera ordenada por peso.
+
+   ⚠️ 2026-12-21 — `/api/posiciones` de IOL puede tardar 3 s o pasar de 30 s
+   según el momento (recalcula contra el broker). Con el timeout de 8 s que
+   usaba `carteraGet`, esa consulta volvía null y la cartera quedaba con un solo
+   broker: 10 papeles y US$ 4.280 en vez de 52 y US$ 23.000. Ahora se guarda una
+   foto en disco, se sirve vencida mientras se refresca en segundo plano y se
+   marca `parcial` cuando una cuenta no respondió. */
+const POS_FILE = path.join(CACHE, 'posiciones.json');
+const POS_TTL_MS = 10 * 60 * 1000;
+const POS_TIMEOUT_MS = 30000;
+const BROKERS = ['iol_arg', 'balanz'];
+let posMem = null;
+let posProm = null;
+
+function leerPosGuardadas() {
+  try {
+    const j = JSON.parse(fs.readFileSync(POS_FILE, 'utf8'));
+    return j && j.brokers ? j : null;
+  } catch (_) { return null; }
+}
+
+function guardarPosGuardadas(datos) {
+  try {
+    fs.mkdirSync(CACHE, { recursive: true });
+    const tmp = POS_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(datos));
+    fs.renameSync(tmp, POS_FILE);
+  } catch (_) { /* sin caché se sigue igual */ }
+}
+
+function refrescarTenencias() {
+  if (posProm) return posProm;
+  posProm = (async () => {
+    const guardadas = leerPosGuardadas();
+    const brokers = {};
+    const faltan = [];
+    await Promise.all(BROKERS.map(async (b) => {
+      const d = await carteraGet(`/api/posiciones?broker=${b}`, POS_TIMEOUT_MS);
+      if (d && Array.isArray(d.posiciones) && d.posiciones.length) {
+        brokers[b] = d.posiciones;
+      } else {
+        faltan.push(b);
+        // no perder lo que ya sabíamos de esa cuenta
+        if (guardadas && guardadas.brokers && guardadas.brokers[b]) {
+          brokers[b] = guardadas.brokers[b];
+        }
+      }
+    }));
+    const datos = { t: Date.now(), brokers, faltan };
+    // solo se guarda la foto completa: con un broker caído no se pisa la buena
+    if (!faltan.length) guardarPosGuardadas(datos);
+    posMem = datos;
+    return datos;
+  })().finally(() => { posProm = null; });
+  return posProm;
+}
+
+async function tenencias() {
+  let snap = posMem;
+  if (!snap || Date.now() - snap.t > POS_TTL_MS) {
+    // se sirve lo que haya (aunque esté vencido) y se refresca por detrás
+    snap = leerPosGuardadas() || posMem;
+    if (!snap) snap = await refrescarTenencias();
+    else refrescarTenencias().catch(() => {});
+  }
+  const porChart = new Map();
+  for (const b of Object.keys(snap.brokers || {})) {
+    for (const p of snap.brokers[b] || []) {
+      const local = String(p.ticker || '').toUpperCase();
+      const c = Number(p.cantidad);
+      const valor = Number(p.valor_usd);
+      if (!local || !(c > 0) || !isFinite(valor) || valor <= 0) continue;
+      const chart = LOCAL_A_CHART[local] || local;
+      const prev = porChart.get(chart) || { chart, local, cantidad: 0, valor_usd: 0, costo_usd: 0 };
+      prev.cantidad += c;
+      prev.valor_usd += valor;
+      prev.costo_usd += Number(p.costo_usd) || 0;
+      porChart.set(chart, prev);
+    }
+  }
+  return { porChart, faltan: snap.faltan || [], actualizado: snap.t || null };
+}
+
 async function handle(req, res, url) {
   const p = url.pathname;
 
@@ -2578,6 +2917,9 @@ async function handle(req, res, url) {
     const symbol = safeSymbol(url.searchParams.get('symbol'));
     if (!symbol) return json(res, 400, { error: 'symbol inválido' });
     try {
+      // el libro se sincroniza con el broker (throttle 5 min) antes de responder:
+      // si no, una operación nueva recién cargada no aparece en las marcas
+      await asegurarLibro();
       // sale del libro: incluye las operaciones cargadas a mano
       const ops = opsDeLibro(symbol).map((o) => ({
         fecha: o.fecha, tipo: o.tipo, cantidad: o.cantidad,
@@ -2631,8 +2973,12 @@ async function handle(req, res, url) {
 
   if (p === '/api/ops/sync' && req.method === 'POST') {
     try {
-      const r = await importarDeCartera({ forzar: true });
-      return json(res, 200, { ok: true, ...r });
+      // Por defecto solo reimporta los tickers cuya firma cambió: el hook del
+      // cron corre todas las noches y no hace falta releer las 60 series.
+      // Con ?forzar=1 se reimporta todo (reparaciones a mano).
+      const forzar = url.searchParams.get('forzar') === '1';
+      const r = await importarDeCartera({ forzar });
+      return json(res, 200, { ok: true, forzado: forzar, ...r });
     } catch (e) {
       return json(res, 502, { error: String(e.message || e) });
     }
@@ -2693,6 +3039,14 @@ async function handle(req, res, url) {
     if (!symbol) return json(res, 400, { error: 'symbol inválido' });
     try { return json(res, 200, await cclDe(symbol)); }
     catch (e) { return json(res, 502, { error: String(e.message || e) }); }
+  }
+
+  // CCL con los precios de la rueda en curso (panel en vivo mientras opera).
+  if (p === '/api/ccl-live') {
+    const symbol = safeSymbol(url.searchParams.get('symbol'));
+    if (!symbol) return json(res, 400, { error: 'symbol inválido' });
+    try { return json(res, 200, await cclEnVivo(symbol)); }
+    catch (e) { return json(res, 502, { error: String(e.message || e), vivo: false }); }
   }
 
   if (p === '/api/costo') {
