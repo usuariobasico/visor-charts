@@ -23,8 +23,11 @@ draws your average cost on the chart.
 - **Konkorde** (Blai5) indicator with its patterns (spring, harpoon, panic,
   mirror, bear hug) and BULL/BEAR tags.
 - **Implied CEDEAR dollar**: compares the local price of an Argentine depositary
-  receipt against the underlying in New York and shows the gap versus the market
-  median. Nothing else open source does this.
+  receipt against the underlying in New York. The pane legend shows the CEDEAR
+  price in pesos and where it would sit at the **market-wide implied dollar**
+  (median across a basket of liquid CEDEARs, recomputed live during the
+  session), plus the paper's own implied dollar and both legs of the math.
+  Nothing else open source does this.
 - Unlimited drawings: trend line, ray, horizontal, vertical, box, channel,
   Fibonacci. Saved per ticker and kept across restarts.
 - Pan and **cursor-anchored zoom**: the candle under your pointer stays where it
