@@ -15,3 +15,4 @@ node_modules/
 
 # demo estática generada por deploy/static/bake.py
 dist/
+__pycache__/
