@@ -8,7 +8,7 @@
   /* 2026-12-20 — Sin ?ticker el visor abre la portada de listas, pero esa
      portada recién se muestra al final del arranque del JS: mientras tanto se
      alcanzaba a ver el gráfico de SPY, el ticker por defecto (el "flash" que
-     detectado). Acá se marca desde el HTML para que nada del gráfico se pinte
+     notó Rafa). Acá se marca desde el HTML para que nada del gráfico se pinte
      hasta que la portada esté arriba. */
   try {
     if (!new URLSearchParams(location.search).get('ticker')) {
@@ -128,7 +128,7 @@
   </div>
 
     <!-- a la derecha: nombre de la app, versión y logo -->
-    <div class="brand"><span class="brand-name">Visor</span><span class="brand-ver" title="Versión del visor">v1.5.0</span><span class="brand-ico">📈</span></div>
+    <div class="brand"><span class="brand-name">Visor</span><span class="brand-ver" title="Versión del visor">v1.7.0</span><span class="brand-ico">📈</span></div>
   </header>
 
   <div id="chartwrap" class="chartwrap">
@@ -148,6 +148,76 @@
         <button id="iniCerrar" class="ini-x" title="Volver al gráfico">✕</button>
       </div>
     </div>
+    <!-- Resumen de la cartera al estilo Revolut: valor, rendimiento y resultado
+         por rueda. Se arma desde el libro de operaciones + las velas diarias. -->
+    <section class="ini-resumen" id="iniResumen" hidden>
+      <div class="ir-barra">
+        <div class="ir-sel">
+          <label for="irCuenta">Cuenta</label>
+          <select id="irCuenta"><option value="">Todas las cuentas</option></select>
+        </div>
+        <div class="ir-sel">
+          <label for="irRango">Período</label>
+          <select id="irRango">
+            <option value="1M">Último mes</option>
+            <option value="6M">6 meses</option>
+            <option value="1A" selected>Último año</option>
+            <option value="3A">3 años</option>
+            <option value="MAX">Desde el principio</option>
+          </select>
+        </div>
+        <span class="ir-nota" id="irNota"></span>
+      </div>
+      <div class="ir-grid">
+        <div class="ir-card ir-valor">
+          <div class="ir-head">
+            <span class="ir-lbl">Valor total</span>
+            <span class="ir-hint">valor de mercado al cierre</span>
+          </div>
+          <div class="ir-big" id="irValor">—</div>
+          <canvas class="ir-cv" id="cvValor"></canvas>
+        </div>
+        <div class="ir-card ir-rend">
+          <div class="ir-head">
+            <span class="ir-lbl">Rendimiento</span>
+            <span class="ir-hint">sobre lo aportado</span>
+          </div>
+          <div class="ir-big" id="irRend">—</div>
+          <canvas class="ir-cv" id="cvRend"></canvas>
+        </div>
+        <div class="ir-card ir-pnl">
+          <div class="ir-head">
+            <span class="ir-lbl">Ganancias y pérdidas por rueda</span>
+            <span class="ir-hint" id="irPnlSub"></span>
+          </div>
+          <canvas class="ir-cv ir-cv-barras" id="cvPnl"></canvas>
+          <div class="ir-desglose" id="irDesglose">
+            <div class="ir-tot">
+              <span class="ir-lbl">Ganancia total</span>
+              <b id="irTotal">—</b>
+            </div>
+            <div class="ir-fila">
+              <span class="ir-dot ir-dot-a"></span>
+              <span class="ir-nom">Ganancias realizadas</span>
+              <b id="irRealizado">—</b>
+            </div>
+            <div class="ir-fila">
+              <span class="ir-dot ir-dot-b"></span>
+              <span class="ir-nom">Ganancias no realizadas</span>
+              <b id="irNoRealizado">—</b>
+            </div>
+            <div class="ir-fila">
+              <span class="ir-dot ir-dot-c"></span>
+              <span class="ir-nom">Ingresos por dividendos</span>
+              <b id="irDiv">—</b>
+            </div>
+          </div>
+          <div class="ir-pie" id="irPie"></div>
+        </div>
+      </div>
+      <div class="ir-tip" id="irTip" hidden></div>
+    </section>
+
     <div class="ini-sorts">
       <div class="ini-cart" id="iniCartera">
         <div class="ic-head">
@@ -169,6 +239,7 @@
         <div class="sr-chips" id="sortPapeles"></div>
       </div>
     </div>
+
     <div id="iniGlobal" class="ini-global"></div>
     <div id="iniGrid" class="ini-grid"></div>
     <div class="ini-pie" id="iniPie"></div>
@@ -235,7 +306,7 @@
   </footer>
 
   <script src="klinecharts.min.js"></script>
-  <script src="app.js?v=20261229-demo-cartera"></script>
+  <script src="app.js?v=20261230-desg"></script>
 
   <div class="modal" id="listaModal" hidden>
     <div class="modal-box lm-box" role="dialog" aria-modal="true" aria-labelledby="lmTit">

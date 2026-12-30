@@ -1110,3 +1110,69 @@ html.arranque-inicio body::after {
 .ops-globo .og-compra { color: #81c784; }
 .ops-globo .og-venta { color: #ef9a9a; }
 .ops-globo i { color: #7d8798; font-style: normal; }
+
+/* ---------- resumen de cartera estilo Revolut ---------- */
+.ini-resumen { position: relative; margin: 12px 0 16px; }
+.ir-barra {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 9px;
+}
+.ir-sel { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.ir-sel select {
+  background: var(--panel-2); color: var(--txt); border: 1px solid var(--line);
+  border-radius: 8px; padding: 5px 8px; font-size: 12px; font-family: inherit;
+}
+.ir-sel select:focus { outline: none; border-color: #3a4a63; }
+.ir-nota { font-size: 11px; color: #7d8fa8; margin-left: auto; }
+.ir-nota:empty { display: none; }
+.ir-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ir-card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 11px 13px 8px; min-width: 0; overflow: hidden;
+}
+.ir-valor { grid-column: 1 / -1; }
+.ir-rend { grid-column: 1; }
+.ir-pnl { grid-column: 2; }
+.ir-head { display: flex; align-items: baseline; gap: 8px; justify-content: space-between; }
+.ir-lbl { font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.ir-hint { font-size: 10.5px; color: #5f6b7c; }
+.ir-big { font-size: 25px; font-weight: 650; letter-spacing: -0.02em; margin: 3px 0 6px; }
+.ir-big .ir-sub { font-size: 13px; font-weight: 600; margin-left: 7px; }
+.ir-up { color: var(--up); }
+.ir-down { color: var(--down); }
+.ir-cv { display: block; width: 100%; height: 132px; touch-action: none; cursor: crosshair; }
+.ir-cv-barras { height: 118px; }
+.ir-desglose {
+  border-top: 1px solid #1b2230; margin-top: 6px; padding-top: 7px;
+  display: flex; flex-direction: column; gap: 4px; font-size: 11.5px;
+}
+.ir-desglose .ir-tot {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding-bottom: 2px;
+}
+.ir-desglose .ir-tot b { font-size: 14px; font-weight: 700; }
+.ir-fila { display: flex; align-items: center; gap: 7px; color: var(--muted); }
+.ir-fila b { margin-left: auto; color: var(--txt); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ir-dot { width: 7px; height: 7px; border-radius: 2px; flex: none; }
+.ir-dot-a { background: #3fbf7f; }
+.ir-dot-b { background: #4a90d9; }
+.ir-dot-c { background: #c9a227; }
+.ir-pie {
+  display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--muted);
+  padding: 4px 1px 3px; border-top: 1px solid #1b2230; margin-top: 4px;
+}
+.ir-pie b { color: var(--txt); font-weight: 600; }
+.ir-tip {
+  position: absolute; pointer-events: none; z-index: 30;
+  background: #0b1017; border: 1px solid #2c3646; border-radius: 8px;
+  padding: 5px 8px; font-size: 11px; line-height: 1.35; color: var(--txt);
+  box-shadow: 0 6px 18px rgba(0,0,0,.5); white-space: nowrap;
+}
+.ir-tip .t-f { color: var(--muted); font-size: 10.5px; }
+.ir-tip .t-v { font-weight: 650; }
+@media (max-width: 720px) {
+  .ir-grid { grid-template-columns: 1fr; }
+  .ir-rend, .ir-pnl { grid-column: 1 / -1; }
+  .ir-big { font-size: 22px; }
+  .ir-cv { height: 108px; }
+  .ir-nota { margin-left: 0; flex-basis: 100%; }
+}

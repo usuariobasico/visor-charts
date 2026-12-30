@@ -1258,7 +1258,7 @@ function preciosEnVivo(local, usa) {
    volumen (REF_BASKET), calculado con el último precio de las dos patas. Se usa
    la mediana y se descarta lo que se aleja ±15%, porque un papel con el .BA sin
    operar (o con el ratio desactualizado) mete un valor absurdo y corre la media.
-   La referencia es el promedio del mercado, no el
+   Pedido de Rafa 2026-12-21: la referencia es el promedio del mercado, no el
    promedio de las 20 ruedas del propio papel. */
 const basketCache = { t: 0, datos: null };
 const BASKET_TTL_MS = 60 * 1000;
@@ -1529,6 +1529,9 @@ async function normalizarOps(symbol, operaciones) {
       ratio_implicito: elegido.ratio_implicito ?? null, desvio: elegido.desvio ?? null,
       ajustada: !!elegido.ajustada,
       cierre: cierre ? +cierre.toFixed(2) : null, broker: o.broker,
+      // la cuenta del broker (iol_arg / iol_eeuu / ...): el mismo broker puede
+      // tener dos carteras y el usuario las elige por separado
+      cuenta: o.cuenta || null,
     });
   }
   return {
@@ -1572,6 +1575,7 @@ function guardarLibro() {
     fs.renameSync(tmp, OPS_FILE);
     libroRev++;
     opsTodasCache = { t: 0, datos: null };
+    serieCache.clear();
   } catch (e) { console.error('no pude guardar ops.json:', e.message); }
 }
 
@@ -1648,7 +1652,7 @@ async function importarDeCarteraUnico({ forzar = false } = {}) {
             moneda: o.moneda || 'USD', ratio: o.ratio, broker: o.broker,
             ratio_implicito: o.ratio_implicito ?? null, desvio: o.desvio ?? null,
             precio_ajustado: o.ajustada || undefined,
-            via: o.via, creado: new Date().toISOString(),
+            via: o.via, cuenta: o.cuenta || null, creado: new Date().toISOString(),
           });
         }
         l.firmas[chart] = firma;
@@ -2608,6 +2612,201 @@ async function construirResumen(forzar = false) {
   return datos;
 }
 
+/* ---------- serie histórica de la cartera ----------
+   Para la portada: valor total, rendimiento y resultado de cada rueda, armados
+   desde el libro de operaciones propio (data/ops.json) y las velas diarias que
+   ya están en disco. No se inventa ningún precio: si un papel no tiene velas
+   diarias en dólares queda FUERA de la curva y se avisa en `sin_serie`.
+
+   Las tres series salen de la misma cuenta, así cierran entre sí:
+     aportes = compras − ventas (dinero neto puesto)
+     resultado = valor − aportes   (ganancia acumulada, realizada + no realizada)
+     rueda    = resultado(hoy) − resultado(ayer)  -> comprar o vender no lo mueve
+   El "resultado de la rueda" es por eso resultado de verdad y no un depósito. */
+const SERIE_TTL_MS = 10 * 60 * 1000;
+let serieCache = new Map();   // cuenta -> { t, datos }
+
+/* Dividendos cobrados, en dólares y sólo de acciones, desde los mails del
+   broker (data/dividendos.json). Los cupones de bonos se dejan afuera a
+   propósito: son ingreso real, pero de un activo que el visor no sigue. */
+const DIV_FILE = path.join(DATA, 'dividendos.json');
+let divCache = { t: 0, lista: null };
+function dividendosCobrados() {
+  if (divCache.lista && Date.now() - divCache.t < 10 * 60 * 1000) return divCache.lista;
+  let lista = [];
+  try {
+    const j = JSON.parse(fs.readFileSync(DIV_FILE, 'utf8'));
+    lista = (j.dividendos || [])
+      .filter((d) => d && d.fecha && Number(d.usd) > 0)
+      .map((d) => ({ fecha: String(d.fecha).slice(0, 10), simbolo: String(d.simbolo || '').toUpperCase(), usd: Number(d.usd) }))
+      .sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
+  } catch (_) { /* sin archivo: la serie sigue sin dividendos */ }
+  divCache = { t: Date.now(), lista };
+  return lista;
+}
+
+/* Una cuenta o todas: el libro guarda el broker de cada operación, así que la
+   misma cuenta sirve para mostrar IOL, Balanz o las dos juntas. */
+function serieCartera(cuenta) {
+  const clave = cuenta || 'todas';
+  const cache = serieCache.get(clave);
+  if (cache && Date.now() - cache.t < SERIE_TTL_MS) return cache.datos;
+
+  const ops = leerLibro().ops
+    .filter((o) => !cuenta || (o.cuenta || o.broker) === cuenta)
+    .filter((o) => o && /^\d{4}-\d{2}-\d{2}$/.test(o.fecha || '') && Number(o.cantidad) > 0)
+    .map((o) => ({
+      chart: o.chart || o.ticker,
+      fecha: o.fecha,
+      tipo: o.tipo === 'venta' ? 'venta' : 'compra',
+      // DOS UNIDADES: `cantidad` son CEDEARs y el precio es por acción
+      // subyacente. Todo se lleva a ACCIONES (CEDEARs ÷ ratio), que es la única
+      // unidad que sigue sirviendo si el ratio cambió entre operaciones.
+      acc: Number(o.cantidad) * factorUnidad(o),
+      precio: Number(o.precio_usd) || 0,
+    }))
+    .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+
+  const vacio = {
+    puntos: [], sin_serie: [], desde: null, hasta: null,
+    total_usd: 0, aportes: 0, resultado: 0, pct: null, parcial: false,
+  };
+  if (!ops.length) return vacio;
+
+  // velas diarias de cada papel, desde la primera operación
+  const desdeMs = Date.parse(ops[0].fecha + 'T00:00:00Z') - 7 * 864e5;
+  const cierres = new Map();   // chart -> Map(fecha -> cierre)
+  const sinSerie = [];
+  for (const t of new Set(ops.map((o) => o.chart))) {
+    let velas = [];
+    try { velas = store.leerVelas(t, '1d', desdeMs); } catch (_) { /* sin base */ }
+    // los papeles que cotizan sólo en Buenos Aires quedan guardados con .BA
+    if (velas.length < 2) {
+      try { velas = store.leerVelas(t + '.BA', '1d', desdeMs); } catch (_) { /* idem */ }
+    }
+    if (velas.length < 2) { sinSerie.push(t); continue; }
+    const m = new Map();
+    for (const v of velas) {
+      if (Number.isFinite(v.close) && v.close > 0) {
+        m.set(new Date(v.timestamp).toISOString().slice(0, 10), v.close);
+      }
+    }
+    if (m.size < 2) { sinSerie.push(t); continue; }
+    cierres.set(t, m);
+  }
+  if (!cierres.size) return { ...vacio, sin_serie: sinSerie, parcial: true };
+
+  // eje de ruedas: unión de las fechas de todos los papeles con serie
+  const fechas = new Set();
+  for (const m of cierres.values()) for (const f of m.keys()) if (f >= ops[0].fecha) fechas.add(f);
+  const eje = [...fechas].sort();
+  if (!eje.length) return { ...vacio, sin_serie: sinSerie, parcial: true };
+
+  // dividendos de esta cuenta: se atribuyen a la cartera que tenía el papel
+  // ese día; si el papel no está en el libro, se asume IOL Argentina (los mails
+  // son del broker IOL)
+  const divs = dividendosCobrados().map((d) => {
+    let cta = 'iol_arg';
+    for (const o of ops) {
+      if (o.fecha > d.fecha) break;
+      if (o.chart === d.simbolo || o.ticker === d.simbolo) cta = o.cuenta || o.broker || 'iol_arg';
+    }
+    return { ...d, cuenta: cta };
+  }).filter((d) => !cuenta || d.cuenta === cuenta);
+
+  const cant = new Map();     // chart -> cantidad en cartera
+  const costo = new Map();    // chart -> costo de lo que sigue en cartera
+  let realizado = 0;          // ganancia de las ventas ya cerradas
+  const ultimo = new Map();   // chart -> último cierre conocido
+  let compras = 0, ventas = 0, iOp = 0, previo = null, divAcum = 0, iDiv = 0;
+  const puntos = [];
+
+  for (const f of eje) {
+    while (iOp < ops.length && ops[iOp].fecha <= f) {
+      const o = ops[iOp++];
+      const qAntes = cant.get(o.chart) || 0;
+      const cAntes = costo.get(o.chart) || 0;
+      if (o.tipo === 'venta') {
+        // realizadas: lo vendido menos el costo promedio de lo que había
+        const prom = qAntes > 0 ? cAntes / qAntes : o.precio;
+        realizado += o.acc * (o.precio - prom);
+        cant.set(o.chart, qAntes - o.acc);
+        costo.set(o.chart, Math.max(0, cAntes - o.acc * prom));
+        ventas += o.acc * o.precio;
+      } else {
+        cant.set(o.chart, qAntes + o.acc);
+        costo.set(o.chart, cAntes + o.acc * o.precio);
+        compras += o.acc * o.precio;
+      }
+    }
+    for (const [t, q] of cant) {
+      if (!(q > 0)) continue;
+      const c = cierres.get(t) && cierres.get(t).get(f);
+      if (Number.isFinite(c) && c > 0) ultimo.set(t, c);
+    }
+    let valor = 0;
+    for (const [t, q] of cant) {
+      if (!(q > 0)) continue;
+      const p = ultimo.get(t);
+      if (Number.isFinite(p) && p > 0) valor += q * p;
+    }
+    // los dividendos cobrados entran como ingreso en su fecha: sin esto, el día
+    // ex-dividendo el papel vale menos y la curva muestra una pérdida que no fue
+    while (iDiv < divs.length && divs[iDiv].fecha <= f) divAcum += divs[iDiv++].usd;
+
+    const aportes = compras - ventas;
+    const resultado = valor - aportes + divAcum;
+    puntos.push({
+      f,
+      v: r2(valor),
+      a: r2(aportes),
+      r: r2(resultado),
+      // con aportes casi en cero (después de vender todo) el porcentaje explota
+      // y dibuja picos de miles por ciento: mejor sin dato que con ruido
+      pct: aportes > 500 ? r2((resultado / aportes) * 100) : null,
+      d: previo == null ? null : r2(resultado - previo),
+    });
+    previo = resultado;
+  }
+
+  const ult = puntos[puntos.length - 1];
+  // no realizadas: lo que valen los papeles de hoy menos lo que costaron.
+  // Realizadas se saca por diferencia (resultado − no realizadas − dividendos):
+  // el libro tiene ventas sin compra previa (GGAL 26 acciones) y con costo
+  // promedio esa cuenta no cerraría. Así los tres números siempre suman.
+  const costoVivo = [...costo.entries()].reduce((a, [t, c]) => (cant.get(t) > 0 ? a + c : a), 0);
+  const noRealizado = ult.v - costoVivo;
+  const realizadoFinal = ult.r - noRealizado - divAcum;
+  // cuentas que aparecen en el libro, para el desplegable de la portada.
+  // `cuenta` es la cartera real del broker (IOL tiene dos: la local y la de
+  // EE.UU.); `broker` queda como respaldo en las operaciones viejas.
+  const NOMBRES = { iol_arg: 'IOL Argentina', iol_eeuu: 'IOL EEUU', balanz: 'Balanz' };
+  const cuentas = [];
+  for (const o of leerLibro().ops) {
+    const id = o.cuenta || o.broker;
+    if (!id || cuentas.some((x) => x.id === id)) continue;
+    cuentas.push({ id, nombre: NOMBRES[id] || id });
+  }
+  cuentas.sort((a, b) => a.nombre.localeCompare(b.nombre));
+  const datos = {
+    puntos,
+    sin_serie: sinSerie,
+    desde: puntos[0].f,
+    hasta: ult.f,
+    total_usd: ult.v,
+    aportes: ult.a,
+    resultado: ult.r,
+    realizado: r2(realizadoFinal),
+    no_realizado: r2(noRealizado),
+    dividendos: r2(divAcum),
+    pct: ult.pct,
+    cuentas,
+    parcial: sinSerie.length > 0,
+  };
+  serieCache.set(clave, { t: Date.now(), datos });
+  return datos;
+}
+
 /* ---------- catálogo de todo el mercado de EE.UU. ----------
    Yahoo cerraba el buscador con 429. En cambio los listados oficiales de
    NASDAQ Trader se bajan enteros (NASDAQ + NYSE + AMEX + Arca, ~10.500
@@ -2869,6 +3068,17 @@ async function handle(req, res, url) {
   if (p === '/api/inicio') {
     try {
       return json(res, 200, await resumenInicio(url.searchParams.has('f')));
+    } catch (e) {
+      return json(res, 500, { error: String(e.message || e) });
+    }
+  }
+
+  // Serie histórica de la cartera (valor, rendimiento y resultado por rueda).
+  // Sale del libro de operaciones + las velas diarias guardadas; se cachea 10 min.
+  if (p === '/api/cartera-serie') {
+    try {
+      const cta = String(url.searchParams.get('cuenta') || '').trim();
+      return json(res, 200, serieCartera(/^[a-z0-9_]{2,24}$/.test(cta) ? cta : null));
     } catch (e) {
       return json(res, 500, { error: String(e.message || e) });
     }

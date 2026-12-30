@@ -77,7 +77,7 @@
   // Hook de depuración (playwright y consola): no cambia nada del comportamiento.
   window.__visor = { get chart() { return chart; }, get state() { return state; } };
 
-  // Etiquetas: 1h, 3h, 1d, 1s (semana), 1m (mes), 1a (año).
+  // Etiquetas tal como las pidió Rafa: 1h, 3h, 1d, 1s (semana), 1m (mes), 1a (año).
   const TF_UI = [
     { label: '5m', api: '5m' },
     { label: '15m', api: '15m' },
@@ -225,7 +225,7 @@
   };
 
   /* ---------- volumen superpuesto al gráfico de velas ----------
-     Como en TradingView, que el volumen no se
+     Pedido de Rafa (2026-12-01): como en TradingView, que el volumen no se
      lleve un panel propio. Se dibuja con indicator.draw, que recibe el ctx
      del canvas del panel de velas y permite pintar barras con escala propia
      (de 0 al máximo visible) sin tocar el eje de precios. Si se hiciera con
@@ -349,7 +349,7 @@
   }
 
   /* ---------- marcas de operación (compra / venta) ----------
-     Nada de repintar la vela.
+     Pedido de Rafa (2026-12-01, segunda vuelta): nada de repintar la vela.
      Triángulo verde claro apuntando ARRIBA, debajo de la vela, el día que
      compró; triángulo rojo claro apuntando ABAJO, arriba de la vela, el día
      que vendió. Se dibujan siempre, con cualquier zoom.
@@ -3311,7 +3311,7 @@
     return out;
   }
 
-  /* Carteles BULL / BEAR sobre el panel del RSI:
+  /* Carteles BULL / BEAR sobre el panel del RSI (pedido de Rafa, 2026-12-01):
      BULL cuando RSI5 < 25 y RSI14 < 30; BEAR cuando RSI5 > 75 y RSI14 > 70.
      Se marca solo el barrido donde la condición APARECE (barra anterior no la
      cumplía), que es lo que hace legible una señal; si no, quedaría una mancha
@@ -3448,7 +3448,7 @@
   }
 
   /* Konkorde 2.0 (Blai5). Estructura según las notas del script no oficial que
-     publicados (4-jun-2023, 10-oct-2022), que siguen la descripción de
+     Rafa compartió (4-jun-2023, 10-oct-2022), que siguen la descripción de
      blai5.net al pie de la letra:
        - Son SEIS indicadores: cuatro de tendencia (RSI, MFI, Bandas de Bollinger
          y Estocástico) y dos de volumen: PVI (positive volume index) y NVI
@@ -3497,7 +3497,7 @@
         { key: 'n0', title: '', type: 'line' },
       ],
       calc: (lista, ind) => {
-        // FÓRMULA LITERAL del script "Blai5 Konkorde" (Pine v2) de referencia.
+        // FÓRMULA LITERAL del script "Blai5 Konkorde" (Pine v2) que pasó Rafa.
         // Ya no hay interpretación: cada línea está copiada del original.
         const [pEmaVol, pMfi, pBB, pMult, pRsi, pEst, pEstSuav] =
           ind.calcParams || [15, 14, 25, 2, 14, 21, 3];
@@ -4454,6 +4454,9 @@
       const j = await apiJson('/api/inicio' + (force ? '?f=' + Date.now() : ''));
       inicioUI.datos = j;
       pintarInicio();
+      // el resumen (valor / rendimiento / rueda) se pide aparte: si tarda o
+      // falla, la portada igual se muestra
+      if (!RES.listo) { RES.listo = true; cargarResumen(); }
     } catch (e) {
       if (!callado && grid) grid.innerHTML = '<div class="ini-pie">No pude leer las listas: ' + e.message + '</div>';
     } finally {
@@ -4628,12 +4631,354 @@
     });
   }
 
+  /* ---------- resumen de cartera al estilo Revolut ----------
+     Tres series que salen de la misma cuenta (server: /api/cartera-serie):
+       valor     = lo que valen los papeles al cierre
+       resultado = valor − aportes  (realizado + no realizado)
+       rueda     = resultado(hoy) − resultado(ayer)
+     Por eso comprar o vender NO se ve como ganancia en las barras. */
+  const RES = {
+    datos: null, cargando: false, cuenta: '', rango: 'MAX', listo: false, hit: new WeakMap(),
+  };
+  try {
+    const guardado = localStorage.getItem('visor.rangoRes');
+    if (guardado && RANGOS_RES[guardado] != null) RES.rango = guardado;
+  } catch (_) {}
+  const RANGOS_RES = { '1M': 31, '6M': 183, '1A': 366, '3A': 1096, 'MAX': 0 };
+
+  async function cargarResumen() {
+    if (RES.cargando) return;
+    RES.cargando = true;
+    try {
+      const j = await apiJson('/api/cartera-serie' + (RES.cuenta ? '?cuenta=' + encodeURIComponent(RES.cuenta) : ''));
+      RES.datos = j;
+      armarCuentas(j.cuentas);
+      if (!resumenEnganchado) engancharResumen();
+      pintarResumen();
+    } catch (e) {
+      const sec = $('#iniResumen');
+      if (sec) sec.hidden = true;
+      console.warn('resumen de cartera:', e.message);
+    } finally {
+      RES.cargando = false;
+    }
+  }
+
+  function armarCuentas(cuentas) {
+    const sel = $('#irCuenta');
+    if (!sel) return;
+    const querida = RES.cuenta;
+    sel.innerHTML = '<option value="">Todas las cuentas</option>' +
+      (cuentas || []).map((c) => `<option value="${c.id}">${c.nombre}</option>`).join('');
+    sel.value = querida;
+  }
+
+  function recorteRes(puntos) {
+    const dias = RANGOS_RES[RES.rango] || 0;
+    if (!dias || !puntos.length) return puntos || [];
+    const desde = new Date(Date.now() - dias * 864e5).toISOString().slice(0, 10);
+    return puntos.filter((p) => p.f >= desde);
+  }
+
+  /* ---- canvas: preparación y dibujo ---- */
+  function irCtx(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(60, cv.clientWidth || 300);
+    const h = Math.max(30, cv.clientHeight || 120);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+    }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  const irFecha = (iso) => {
+    const d = new Date(iso + 'T12:00:00Z');
+    return d.toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: '2-digit' });
+  };
+
+  function irLinea(cv, valores, fechas, opciones) {
+    const { ctx, w, h } = irCtx(cv);
+    const o = opciones || {};
+    const color = o.color || '#3fbf7f';
+    const n = valores.length;
+    if (n < 2) {
+      ctx.fillStyle = '#63717f';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('sin datos en este período', 4, h / 2);
+      return;
+    }
+    let min = Math.min.apply(null, valores);
+    let max = Math.max.apply(null, valores);
+    if (o.cero) { min = Math.min(min, 0); max = Math.max(max, 0); }
+    if (!(max > min)) { max = min + 1; min -= 1; }
+    const arriba = 8, abajo = 4, izq = 1, der = 1;
+    const X = (i) => izq + (w - izq - der) * (i / (n - 1));
+    const Y = (v) => arriba + (h - arriba - abajo) * (1 - (v - min) / (max - min));
+
+    // relleno suave
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, o.relleno || 'rgba(63,191,127,.28)');
+    grad.addColorStop(1, 'rgba(63,191,127,0)');
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(valores[0]));
+    for (let i = 1; i < n; i++) ctx.lineTo(X(i), Y(valores[i]));
+    ctx.lineTo(X(n - 1), h - abajo);
+    ctx.lineTo(X(0), h - abajo);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // línea
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(valores[0]));
+    for (let i = 1; i < n; i++) ctx.lineTo(X(i), Y(valores[i]));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.8;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // cero punteado cuando el rango cruza el cero (rendimiento)
+    if (o.cero && min < 0 && max > 0) {
+      const y0 = Y(0);
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(139,150,168,.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, y0);
+      ctx.lineTo(w, y0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // último punto
+    ctx.beginPath();
+    ctx.arc(X(n - 1) - 1.5, Y(valores[n - 1]), 2.6, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    RES.hit.set(cv, { X, n, valores, fechas, Y, w, h, tipo: 'linea' });
+  }
+
+  function irBarras(cv, filas) {
+    const { ctx, w, h } = irCtx(cv);
+    const n = filas.length;
+    if (!n) {
+      ctx.fillStyle = '#63717f';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('sin ruedas en este período', 4, h / 2);
+      return;
+    }
+    let maxAbs = 0;
+    for (const f of filas) maxAbs = Math.max(maxAbs, Math.abs(f.d || 0));
+    if (!(maxAbs > 0)) maxAbs = 1;
+    const arriba = 8, abajo = 4;
+    const alto = h - arriba - abajo;
+    const y0 = arriba + alto / 2;
+    const paso = w / n;
+    const ancho = Math.max(2, Math.min(18, paso * 0.62));
+    const escala = (alto / 2) / maxAbs;
+
+    // base
+    ctx.strokeStyle = 'rgba(139,150,168,.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, Math.round(y0) + .5);
+    ctx.lineTo(w, Math.round(y0) + .5);
+    ctx.stroke();
+
+    filas.forEach((f, i) => {
+      const v = f.d || 0;
+      const x = paso * (i + 0.5) - ancho / 2;
+      const altoBarra = Math.max(1.5, Math.abs(v) * escala);
+      ctx.fillStyle = v >= 0 ? '#26a69a' : '#ef5350';
+      if (v >= 0) ctx.fillRect(x, y0 - altoBarra, ancho, altoBarra);
+      else ctx.fillRect(x, y0, ancho, altoBarra);
+    });
+
+    RES.hit.set(cv, { paso, n, filas, w, h, tipo: 'barras' });
+  }
+
+  function pintarResumen() {
+    const sec = $('#iniResumen');
+    const d = RES.datos;
+    if (!sec || !d) return;
+    const todos = d.puntos || [];
+    if (!todos.length) { sec.hidden = true; return; }
+    sec.hidden = false;
+
+    const puntos = recorteRes(todos);
+    if (puntos.length < 2) { sec.hidden = true; return; }
+    const ult = puntos[puntos.length - 1];
+    const primero = puntos[0];
+    const delta = (ult.v || 0) - (primero.v || 0);
+
+    // --- valor total ---
+    const vEl = $('#irValor');
+    if (vEl) {
+      // al lado del total va la GANANCIA acumulada, no la diferencia contra la
+      // primera rueda: en 2020 la cartera valía US$ 32 y ese delta no dice nada
+      const res = ult.r || 0;
+      const cls = res >= 0 ? 'ir-up' : 'ir-down';
+      const flecha = res >= 0 ? '▲' : '▼';
+      vEl.innerHTML = 'US$ ' + num(ult.v, 0) +
+        `<span class="ir-sub ${cls}">${flecha} US$ ${num(Math.abs(res), 0)}` +
+        (ult.pct == null ? '' : ` (${num(Math.abs(ult.pct), 1)}%)`) + '</span>';
+    }
+    irLinea($('#cvValor'), puntos.map((p) => p.v), puntos.map((p) => p.f), {});
+
+    // --- rendimiento ---
+    const rEl = $('#irRend');
+    if (rEl) {
+      const r = ult.pct;
+      const cls = r == null ? '' : r >= 0 ? 'ir-up' : 'ir-down';
+      rEl.innerHTML = `<span class="${cls}">${r == null ? '—' : (r > 0 ? '+' : r < 0 ? '−' : '') + num(Math.abs(r), 2) + '%'}</span>`;
+    }
+    const conPct = puntos.filter((p) => p.pct != null);
+    const pcts = conPct.map((p) => p.pct);
+    irLinea($('#cvRend'), pcts, conPct.map((p) => p.f), {
+      cero: true,
+      color: (ult.pct || 0) >= 0 ? '#3fbf7f' : '#e05a5a',
+      relleno: (ult.pct || 0) >= 0 ? 'rgba(63,191,127,.25)' : 'rgba(224,90,90,.25)',
+    });
+
+    // --- resultado por rueda (últimas 21 ruedas del período) ---
+    const conRueda = puntos.filter((p) => p.d != null).slice(-21);
+    irBarras($('#cvPnl'), conRueda);
+    const sub = $('#irPnlSub');
+    if (sub) {
+      const suma = conRueda.reduce((a, p) => a + (p.d || 0), 0);
+      sub.textContent = conRueda.length
+        ? `${conRueda.length} ruedas · ${suma >= 0 ? '+' : '−'}US$ ${num(Math.abs(suma), 0)}`
+        : '';
+    }
+
+    // --- desglose del resultado, como en Revolut ---
+    const tot = $('#irTotal'), re = $('#irRealizado'), nr = $('#irNoRealizado'), dv = $('#irDiv');
+    const firmado = (v) => (v < 0 ? '−' : '+') + 'US$ ' + num(Math.abs(v), 0);
+    const clase = (v) => (v >= 0 ? 'ir-up' : 'ir-down');
+    if (tot) {
+      const r = d.resultado || 0;
+      tot.textContent = firmado(r);
+      tot.className = clase(r);
+    }
+    if (re) {
+      const v = d.realizado || 0;
+      re.textContent = firmado(v);
+      re.className = clase(v);
+    }
+    if (nr) {
+      const v = d.no_realizado || 0;
+      nr.textContent = firmado(v);
+      nr.className = clase(v);
+    }
+    if (dv) {
+      const v = d.dividendos || 0;
+      dv.textContent = firmado(v);
+      dv.className = clase(v);
+    }
+
+    // --- pie: de dónde sale cada número ---
+    const pie = $('#irPie');
+    if (pie) {
+      const res = ult.r || 0;
+      pie.innerHTML =
+        `<span>Aportado <b>US$ ${num(ult.a, 0)}</b></span>` +
+        `<span>Valor <b>US$ ${num(ult.v, 0)}</b></span>`;
+    }
+
+    // --- nota al costado ---
+    const nota = $('#irNota');
+    if (nota) {
+      const partes = [];
+      if (RES.cuenta) {
+        const c = (d.cuentas || []).find((x) => x.id === RES.cuenta);
+        partes.push(c ? c.nombre : RES.cuenta);
+      }
+      partes.push(`reconstruido desde ${todos.length} ruedas de tu libro de operaciones`);
+      if (d.sin_serie && d.sin_serie.length) {
+        partes.push(`sin serie diaria: ${d.sin_serie.join(', ')}`);
+      }
+      nota.textContent = partes.join(' · ');
+    }
+  }
+
+  /* tooltip compartido por los tres canvas */
+  function irTooltip(e, cv) {
+    const g = RES.hit.get(cv);
+    const tip = $('#irTip');
+    if (!g || !tip) return;
+    const r = cv.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const sec = $('#iniResumen');
+    const caja = sec.getBoundingClientRect();
+    let texto = '';
+    if (g.tipo === 'linea') {
+      const i = Math.max(0, Math.min(g.n - 1, Math.round((x / Math.max(1, g.w)) * (g.n - 1))));
+      const f = g.fechas[i];
+      const v = g.valores[i];
+      texto = `<div class="t-f">${irFecha(f)}</div><div class="t-v">${num(v, 2)}</div>`;
+    } else {
+      const i = Math.max(0, Math.min(g.n - 1, Math.floor(x / Math.max(1, g.paso))));
+      const f = g.filas[i];
+      if (!f) return;
+      const v = f.d || 0;
+      texto = `<div class="t-f">${irFecha(f.f)}</div>` +
+        `<div class="t-v ${v >= 0 ? 'ir-up' : 'ir-down'}">${v < 0 ? '−' : '+'}US$ ${num(Math.abs(v), 2)}</div>`;
+    }
+    tip.innerHTML = texto;
+    tip.hidden = false;
+    const px = r.left - caja.left + x;
+    const ancho = tip.offsetWidth || 90;
+    tip.style.left = Math.max(0, Math.min(caja.width - ancho, px + 10)) + 'px';
+    tip.style.top = (r.top - caja.top + 8) + 'px';
+  }
+
+  function engancharResumen() {
+    const sec = $('#iniResumen');
+    if (!sec) return;
+    const selC = $('#irCuenta');
+    const selR = $('#irRango');
+    if (selC) {
+      selC.value = RES.cuenta;
+      selC.addEventListener('change', () => {
+        RES.cuenta = selC.value;
+        cargarResumen();
+      });
+    }
+    if (selR) {
+      selR.value = RES.rango;
+      selR.addEventListener('change', () => {
+        RES.rango = selR.value;
+        try { localStorage.setItem('visor.rangoRes', RES.rango); } catch (_) {}
+        pintarResumen();
+      });
+    }
+    for (const id of ['#cvValor', '#cvRend', '#cvPnl']) {
+      const cv = $(id);
+      if (!cv) continue;
+      cv.addEventListener('pointermove', (e) => irTooltip(e, cv));
+      cv.addEventListener('pointerleave', () => {
+        const tip = $('#irTip');
+        if (tip) tip.hidden = true;
+      });
+    }
+    window.addEventListener('resize', () => { if (RES.datos) pintarResumen(); });
+    resumenEnganchado = true;
+  }
+  let resumenEnganchado = false;
+
   function pintarInicio() {
     const d = inicioUI.datos;
     if (!d) return;
 
     pintarChips();
     pintarCartera();
+    if (RES.datos) pintarResumen();
 
     // franja global
     const g = d.global || {};
