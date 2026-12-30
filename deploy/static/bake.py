@@ -93,6 +93,17 @@ def main() -> int:
     print("· portada")
     try:
         inicio = get(args.api, "/api/inicio")
+        # La portada real trae la cartera con los papeles que tiene el dueño
+        # (cantidades, pesos y el total invertido). Eso no se publica: la demo
+        # se sirve sin cartera, solo con las listas de seguimiento.
+        inicio["cartera"] = {
+            "total_usd": 0, "papeles": 0, "actualizado": None,
+            "parcial": True, "faltan": ["iol_arg", "balanz"],
+            "dia": {"med": None, "sube": None, "n": 0},
+            "w5d": {"med": None, "sube": None, "n": 0},
+            "w1m": {"med": None, "sube": None, "n": 0},
+            "items": [],
+        }
         (datos / "inicio.json").write_text(json.dumps(inicio, ensure_ascii=False), "utf-8")
     except Exception as e:  # la portada es opcional
         print("  (sin inicio:", e, ")")
