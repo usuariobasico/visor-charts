@@ -1091,3 +1091,22 @@ html.arranque-inicio body::after {
 .ic-row.cab { cursor: default; padding-bottom: 2px; }
 .ic-row.cab:hover { background: none; }
 .ic-row.cab .head { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: #63717f; }
+
+/* Detalle de la operación al pasar el mouse por la marca $ del gráfico */
+.ops-globo {
+  position: absolute;
+  z-index: 12;
+  pointer-events: none;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(10, 16, 26, .95);
+  border: 1px solid #263242;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+  color: #c9d3e0;
+  font: 500 11px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif;
+  white-space: nowrap;
+}
+.ops-globo b { color: #e6edf3; font-weight: 700; }
+.ops-globo .og-compra { color: #81c784; }
+.ops-globo .og-venta { color: #ef9a9a; }
+.ops-globo i { color: #7d8798; font-style: normal; }

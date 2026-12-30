@@ -2425,13 +2425,37 @@ async function resumenInicio(forzar) {
   return iniPromesa;
 }
 
+/* El monitor publica cada 30 min y deja la foto en `state_snapshot.json`. Se lee
+   ese archivo primero: es la misma consulta para las dos webs, no depende de que
+   el proceso del monitor esté vivo y evita un salto HTTP por cada refresco de la
+   portada. El HTTP queda como respaldo por si el archivo no está o es viejo. */
+const MONITOR_SNAPSHOT = process.env.MONITOR_SNAPSHOT || '';
+
+function leerSnapshotMonitor(edadMaxMs) {
+  if (!MONITOR_SNAPSHOT) return null;
+  try {
+    const st = fs.statSync(MONITOR_SNAPSHOT);
+    if (edadMaxMs && Date.now() - st.mtimeMs > edadMaxMs) return null;
+    const j = JSON.parse(fs.readFileSync(MONITOR_SNAPSHOT, 'utf8'));
+    return Array.isArray(j.results) ? { results: j.results, last_update: j.last_update, mtime: st.mtimeMs } : null;
+  } catch (_) { return null; }
+}
+
 async function construirResumen(forzar = false) {
   const listas = leerListas().listas || [];
   let monitor = null;
-  try {
-    const j = MONITOR_API ? await leerJsonRemoto(MONITOR_API + '/api/data', 8000) : null;
-    monitor = Array.isArray(j.results) ? j.results : null;
-  } catch (_) { /* monitor caído o lento: se usa lo guardado */ }
+  let monitorTs = null;
+  // 1) la foto local que escribe el monitor (misma para las dos webs)
+  const snap = leerSnapshotMonitor(2 * 60 * 60 * 1000);
+  if (snap) { monitor = snap.results; monitorTs = snap.last_update || new Date(snap.mtime).toISOString(); }
+  // 2) si no hay archivo, se le pregunta al monitor
+  if (!monitor) {
+    try {
+      const j = MONITOR_API ? await leerJsonRemoto(MONITOR_API + '/api/data', 8000) : null;
+      monitor = Array.isArray(j && j.results) ? j.results : null;
+      monitorTs = (j && j.last_update) || null;
+    } catch (_) { /* monitor caído o lento: se usa lo guardado */ }
+  }
 
   // si el monitor no contesta pero hay una foto reciente suya, se prefiere esa
   // antes que mostrar media cartera en gris
@@ -2558,6 +2582,8 @@ async function construirResumen(forzar = false) {
 
   const datos = {
     actualizado: Date.now(),
+    // cuándo publicó el monitor (no cuándo armamos esta respuesta)
+    monitor_actualizado: monitorTs || null,
     fuente: monitor ? 'monitor' : 'local',
     listas: salida,
     cartera: {
@@ -2785,13 +2811,24 @@ function refrescarTenencias() {
   return posProm;
 }
 
+/* Sin ninguna foto previa, esperar a los brokers no puede colgar la portada:
+   /api/posiciones recalcula todo en cada pedido y en frío tarda ~20 s, así que
+   la página quedaba 20 s en blanco al recargar. Se espera un tope corto y el
+   refresco sigue por detrás; el encabezado ya avisa que faltan los brokers. */
+const PRIMERA_ESPERA_MS = 6000;
+
 async function tenencias() {
   let snap = posMem;
   if (!snap || Date.now() - snap.t > POS_TTL_MS) {
     // se sirve lo que haya (aunque esté vencido) y se refresca por detrás
     snap = leerPosGuardadas() || posMem;
-    if (!snap) snap = await refrescarTenencias();
-    else refrescarTenencias().catch(() => {});
+    if (!snap) {
+      const enCurso = refrescarTenencias().catch(() => null);
+      const corte = new Promise((r) => setTimeout(() => r(null), PRIMERA_ESPERA_MS));
+      snap = (await Promise.race([enCurso, corte])) || { brokers: {}, faltan: BROKERS.slice(), t: null };
+    } else {
+      refrescarTenencias().catch(() => {});
+    }
   }
   const porChart = new Map();
   for (const b of Object.keys(snap.brokers || {})) {
@@ -2921,10 +2958,24 @@ async function handle(req, res, url) {
       // si no, una operación nueva recién cargada no aparece en las marcas
       await asegurarLibro();
       // sale del libro: incluye las operaciones cargadas a mano
-      const ops = opsDeLibro(symbol).map((o) => ({
-        fecha: o.fecha, tipo: o.tipo, cantidad: o.cantidad,
-        precio_usd: o.precio_usd, origen: o.origen || 'manual',
-      }));
+      const ops = opsDeLibro(symbol).map((o) => {
+        // Dos unidades: `cantidad` son CEDEARs y `precio_usd` es por acción
+        // subyacente. El dinero real de la operación sale de pasar la cantidad
+        // a acciones con el ratio.
+        const f = factorUnidad(o);
+        const acc = (Math.abs(Number(o.cantidad)) || 0) * f;
+        const pu = Number(o.precio_usd) || 0;
+        const monto = acc * pu;
+        return {
+          fecha: o.fecha, tipo: o.tipo, cantidad: o.cantidad,
+          precio_usd: o.precio_usd, origen: o.origen || 'manual',
+          ratio: Number(o.ratio) > 0 ? Number(o.ratio) : null,
+          precio_unidad_usd: monto > 0 ? +((monto) / (Math.abs(Number(o.cantidad)) || 1)).toFixed(4) : null,
+          monto_usd: monto > 0 ? +monto.toFixed(2) : null,
+          moneda: o.moneda || 'USD',
+          broker: o.broker || null,
+        };
+      });
       return json(res, 200, { symbol, operaciones: ops });
     } catch (e) {
       return json(res, 502, { error: String(e.message || e) });

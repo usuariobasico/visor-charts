@@ -266,6 +266,88 @@
     });
   }
 
+  /* ---------- detalle de la operación al pasar el mouse ----------
+     Las marcas "$" del panel de precios guardan su posición en state.opsMarcas
+     (píxeles del contenedor, no del canvas): acá se busca la más cercana al
+     puntero y se muestra el globito con cantidad y plata puesta. */
+  function engancharDetalleOps() {
+    const wrap = document.getElementById('chartwrap');
+    if (!wrap || wrap.dataset.opsHover === '1') return;
+    wrap.dataset.opsHover = '1';
+
+    const globo = document.createElement('div');
+    globo.id = 'opsGlobo';
+    globo.className = 'ops-globo';
+    globo.hidden = true;
+    wrap.appendChild(globo);
+
+    const RANGO = 16;   // px: qué tan cerca hay que estar de la marca
+    const num = (v, d = 2) => (v == null || !isFinite(v))
+      ? '—'
+      : Number(v).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+    function buscar(px, py) {
+      const ms = state.opsMarcas || [];
+      let mejor = null;
+      let dist = RANGO;
+      for (const m of ms) {
+        const d = Math.hypot(m.x - px, m.y - py);
+        if (d <= dist) { dist = d; mejor = m; }
+      }
+      return mejor;
+    }
+
+    function pintarGlobo(m, px, py) {
+      const op = m.op;
+      const compra = op.tipo === 'compra';
+      const fecha = new Date(op.fechaMs || Date.parse(op.fecha + 'T12:00:00-03:00'))
+        .toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+      const filas = [
+        `<b class="${compra ? 'og-compra' : 'og-venta'}">${compra ? 'Compra' : 'Venta'} · ${fecha}</b>`,
+        `<span>Cantidad: <b>${num(op.cantidad, 0)}</b>${op.ratio ? ` <i>(ratio ${num(op.ratio, 0)})</i>` : ''}</span>`,
+        `<span>Precio: <b>US$ ${num(op.precio_unidad_usd ?? op.precio_usd)}</b> por unidad</span>`,
+        op.monto_usd != null
+          ? `<span>Total: <b>US$ ${num(op.monto_usd)}</b></span>`
+          : '',
+      ].filter(Boolean);
+      globo.innerHTML = filas.join('<br>');
+      globo.hidden = false;
+
+      // ubicación: al lado del puntero, sin salirse del contenedor
+      const wr = wrap.getBoundingClientRect();
+      const gw = globo.offsetWidth;
+      const gh = globo.offsetHeight;
+      let x = px + 14;
+      let y = py - gh - 10;
+      if (x + gw > wr.width - 4) x = Math.max(4, px - gw - 14);
+      if (y < 4) y = py + 18;
+      globo.style.left = x + 'px';
+      globo.style.top = y + 'px';
+    }
+
+    function mover(ev) {
+      if (!state.mostrarOps || !(state.opsMarcas || []).length) { globo.hidden = true; return; }
+      const r = wrap.getBoundingClientRect();
+      const px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+      const py = (ev.touches ? ev.touches[0].clientY : ev.clientY) - r.top;
+      const m = buscar(px, py);
+      if (m) pintarGlobo(m, px, py); else globo.hidden = true;
+    }
+    function salir() { globo.hidden = true; }
+
+    wrap.addEventListener('mousemove', mover);
+    wrap.addEventListener('mouseleave', salir);
+    // en el celular, un toque sobre la marca también lo muestra
+    wrap.addEventListener('touchstart', (ev) => {
+      const r = wrap.getBoundingClientRect();
+      const px = ev.touches[0].clientX - r.left;
+      const py = ev.touches[0].clientY - r.top;
+      const m = buscar(px, py);
+      if (m) pintarGlobo(m, px, py);
+      else globo.hidden = true;
+    }, { passive: true });
+  }
+
   /* ---------- marcas de operación (compra / venta) ----------
      Nada de repintar la vela.
      Triángulo verde claro apuntando ARRIBA, debajo de la vela, el día que
@@ -289,7 +371,7 @@
     return res;
   }
 
-  function pintarMarcasOperadas(ctx, lista, ops, desde, hasta, barSpace, xAxis, yAxis) {
+  function pintarMarcasOperadas(ctx, lista, ops, desde, hasta, barSpace, xAxis, yAxis, bounding) {
     // Un "$" en vez de un triángulo: los triángulos ya los usan los patrones de
     // Koncorde cuando el gráfico está comprimido y se confundían entre sí.
     const fuente = Math.max(12, Math.min(18, Math.round(barSpace.bar * 1.1)));
@@ -298,6 +380,9 @@
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    // Dónde quedó cada marca, en píxeles del contenedor: sirve para el detalle
+    // al pasar el mouse (las coordenadas del canvas son locales al panel).
+    const marcas = [];
     for (const op of ops) {
       const i = barraDeFecha(lista, op.fechaMs);
       if (i < desde || i > hasta) continue;
@@ -318,8 +403,10 @@
       ctx.lineJoin = 'round';
       ctx.strokeText('$', x, yy);   // contorno para que se lea sobre la vela
       ctx.fillText('$', x, yy);
+      if (bounding) marcas.push({ x: bounding.left + x, y: bounding.top + yy, op });
     }
     ctx.restore();
+    state.opsMarcas = marcas;
   }
 
 
@@ -649,7 +736,7 @@
         if (!state.mostrarOps || !state.ops.length) return false;
         const desde = Math.max(0, visibleRange.from);
         const hasta = Math.min(kLineDataList.length - 1, visibleRange.to);
-        pintarMarcasOperadas(ctx, kLineDataList, state.ops, desde, hasta, barSpace, xAxis, yAxis);
+        pintarMarcasOperadas(ctx, kLineDataList, state.ops, desde, hasta, barSpace, xAxis, yAxis, bounding);
         return false;   // false: que la librería siga con lo suyo
       },
     });
@@ -4164,6 +4251,7 @@
     registrarMACD();
     registrarKonkorde();
     registrarCCL();
+    engancharDetalleOps();
     wireEditor();
     const isMobile = window.matchMedia('(max-width: 720px)').matches;
 
@@ -4597,10 +4685,20 @@
 
     const pie = $('#iniPie');
     if (pie) {
-      const hora = new Date(d.actualizado || Date.now()).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-      pie.innerHTML = `${d.global.papelES} papeles en ${listas.length} listas · datos de ${d.fuente === 'monitor' ? 'el monitor' : 'la base local'} (${hora}) · click en un papel para abrir su gráfico · <button type="button" id="iniRefresh" class="ini-ref">actualizar</button>`;
+      // la hora que importa es cuándo publicó el monitor, no cuándo pedimos
+      const cuando = d.monitor_actualizado ? new Date(d.monitor_actualizado) : new Date(d.actualizado || Date.now());
+      const hora = cuando.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+      pie.innerHTML = `${d.global.papelES} papeles en ${listas.length} listas · datos ${d.fuente === 'monitor' ? 'del monitor' : 'de la base local'} (${hora}) · click en un papel para abrir su gráfico · <button type="button" id="iniRefresh" class="ini-ref">actualizar</button>`;
       const ref = $('#iniRefresh');
       if (ref) ref.addEventListener('click', () => cargarInicio(true));
+      // el monitor publica a los :25 y :55; con esto la portada lo toma dentro
+      // de los 5 minutos, sin que haya que recargar a mano
+      if (!inicioUI.timerPoll) {
+        inicioUI.timerPoll = setInterval(() => {
+          if (document.visibilityState !== 'visible') return;
+          cargarInicio(false, true);
+        }, 5 * 60 * 1000);
+      }
     }
   }
 
