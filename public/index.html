@@ -8,7 +8,7 @@
   /* 2026-12-20 — Sin ?ticker el visor abre la portada de listas, pero esa
      portada recién se muestra al final del arranque del JS: mientras tanto se
      alcanzaba a ver el gráfico de SPY, el ticker por defecto (el "flash" que
-     notó Rafa). Acá se marca desde el HTML para que nada del gráfico se pinte
+     detectado). Acá se marca desde el HTML para que nada del gráfico se pinte
      hasta que la portada esté arriba. */
   try {
     if (!new URLSearchParams(location.search).get('ticker')) {
@@ -235,7 +235,7 @@
   </footer>
 
   <script src="klinecharts.min.js"></script>
-  <script src="app.js?v=20261229-demooculta"></script>
+  <script src="app.js?v=20261229-demo-cartera"></script>
 
   <div class="modal" id="listaModal" hidden>
     <div class="modal-box lm-box" role="dialog" aria-modal="true" aria-labelledby="lmTit">

@@ -77,7 +77,7 @@
   // Hook de depuración (playwright y consola): no cambia nada del comportamiento.
   window.__visor = { get chart() { return chart; }, get state() { return state; } };
 
-  // Etiquetas tal como las pidió Rafa: 1h, 3h, 1d, 1s (semana), 1m (mes), 1a (año).
+  // Etiquetas: 1h, 3h, 1d, 1s (semana), 1m (mes), 1a (año).
   const TF_UI = [
     { label: '5m', api: '5m' },
     { label: '15m', api: '15m' },
@@ -225,7 +225,7 @@
   };
 
   /* ---------- volumen superpuesto al gráfico de velas ----------
-     Pedido de Rafa (2026-12-01): como en TradingView, que el volumen no se
+     Como en TradingView, que el volumen no se
      lleve un panel propio. Se dibuja con indicator.draw, que recibe el ctx
      del canvas del panel de velas y permite pintar barras con escala propia
      (de 0 al máximo visible) sin tocar el eje de precios. Si se hiciera con
@@ -3311,7 +3311,7 @@
     return out;
   }
 
-  /* Carteles BULL / BEAR sobre el panel del RSI (pedido de Rafa, 2026-12-01):
+  /* Carteles BULL / BEAR sobre el panel del RSI:
      BULL cuando RSI5 < 25 y RSI14 < 30; BEAR cuando RSI5 > 75 y RSI14 > 70.
      Se marca solo el barrido donde la condición APARECE (barra anterior no la
      cumplía), que es lo que hace legible una señal; si no, quedaría una mancha
@@ -3448,7 +3448,7 @@
   }
 
   /* Konkorde 2.0 (Blai5). Estructura según las notas del script no oficial que
-     Rafa compartió (4-jun-2023, 10-oct-2022), que siguen la descripción de
+     publicados (4-jun-2023, 10-oct-2022), que siguen la descripción de
      blai5.net al pie de la letra:
        - Son SEIS indicadores: cuatro de tendencia (RSI, MFI, Bandas de Bollinger
          y Estocástico) y dos de volumen: PVI (positive volume index) y NVI
@@ -3497,7 +3497,7 @@
         { key: 'n0', title: '', type: 'line' },
       ],
       calc: (lista, ind) => {
-        // FÓRMULA LITERAL del script "Blai5 Konkorde" (Pine v2) que pasó Rafa.
+        // FÓRMULA LITERAL del script "Blai5 Konkorde" (Pine v2) de referencia.
         // Ya no hay interpretación: cada línea está copiada del original.
         const [pEmaVol, pMfi, pBB, pMult, pRsi, pEst, pEstSuav] =
           ind.calcParams || [15, 14, 25, 2, 14, 21, 3];
@@ -4575,6 +4575,10 @@
       const hora = new Date(c.actualizado || (inicioUI.datos && inicioUI.datos.actualizado) || Date.now())
         .toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
       tot.textContent = `${c.papeles} papeles · US$ ${num(c.total_usd, 0)} · día ${pctFmt(c.dia && c.dia.med)} · ${hora}`;
+      if (c.ejemplo) {
+        tot.textContent = `${c.papeles} papeles de ejemplo · US$ ${num(c.total_usd, 0)} · día ${pctFmt(c.dia && c.dia.med)}`;
+        tot.title = 'Cartera ficticia de la demo: no son posiciones reales de nadie.';
+      }
       // si una cuenta no respondió, el total está incompleto y hay que decirlo
       if (c.parcial) {
         const que = (c.faltan || []).join(', ');

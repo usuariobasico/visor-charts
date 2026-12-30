@@ -35,6 +35,191 @@ CCL_SYMBOLS = ["GGAL", "YPF", "MELI", "KO", "AAPL", "MSFT"]
 EXTRA = ["SPY", "QQQ", "DIA", "IWM"]
 
 
+def _variacion(cierres: list[float], atras: int):
+    if len(cierres) <= atras:
+        return None
+    prev = cierres[-1 - atras]
+    return round((cierres[-1] / prev - 1) * 100, 2) if prev else None
+
+
+# Cartera de ejemplo para la demo: 10 papeles y 30 operaciones (dos compras y
+# una venta de cada uno), con precios tomados de las velas horneadas para que
+# las marcas $ caigan sobre las velas de verdad.
+CARTERA_EJEMPLO = [
+    ("AAPL", 40), ("MSFT", 25), ("NVDA", 60), ("META", 18), ("GOOGL", 30),
+    ("AMZN", 35), ("SPY", 18), ("TSLA", 20), ("AMD", 45), ("KO", 120),
+]
+OPS_POR_PAPEL = [(-260, "compra", 0.45), (-170, "compra", 0.35), (-70, "venta", 0.25)]
+
+
+def cartera_y_ops_de_ejemplo(datos: Path):
+    """Devuelve (cartera, ops_por_ticker, costo_por_ticker) para la demo.
+
+    Las cantidades de la cartera salen de las mismas operaciones (compras menos
+    ventas), así la tabla, la línea de costo y las marcas del gráfico cuentan
+    la misma historia inventada.
+    """
+    bars_dir = datos / "bars"
+    ops_por_ticker, costo_por_ticker, items = {}, {}, []
+
+    for i, (t, cant_final) in enumerate(CARTERA_EJEMPLO):
+        try:
+            j = json.loads((bars_dir / (safe_name(t) + ".json")).read_text("utf-8"))
+            velas = [(int(b["timestamp"]), float(b["close"])) for b in j.get("bars", []) if b.get("close")]
+        except Exception:
+            continue
+        if len(velas) < 300:
+            continue
+
+        # cantidad total comprada tal que, después de la venta, quede cant_final
+        comprado = round(cant_final / (1 - OPS_POR_PAPEL[-1][2]))
+        reparto = [round(comprado * 0.6), comprado - round(comprado * 0.6)]
+        ops = []
+        for k, (atras, tipo, _) in enumerate(OPS_POR_PAPEL):
+            ts, precio = velas[-1 - abs(atras)]
+            fecha = __import__("datetime").datetime.utcfromtimestamp(ts / 1000).strftime("%Y-%m-%d")
+            cantidad = reparto[k] if tipo == "compra" else round(comprado * OPS_POR_PAPEL[-1][2])
+            if cantidad <= 0:
+                continue
+            ops.append({
+                "fecha": fecha, "tipo": tipo, "cantidad": cantidad,
+                "precio_usd": round(precio, 4), "origen": "demo",
+                "ratio": 1, "precio_unidad_usd": round(precio, 4),
+                "monto_usd": round(cantidad * precio, 2), "moneda": "USD", "broker": "demo",
+            })
+        ops.sort(key=lambda o: o["fecha"])
+        ops_por_ticker[t] = ops
+
+        # costo promedio ponderado de lo que sigue en cartera
+        shares = costo = 0.0
+        for o in ops:
+            if o["tipo"] == "compra":
+                shares += o["cantidad"]
+                costo += o["cantidad"] * o["precio_usd"]
+            elif shares > 0:
+                sale = min(o["cantidad"], shares)
+                costo -= (costo / shares) * sale
+                shares -= sale
+        precio_hoy = velas[-1][1]
+        valor = round(shares * precio_hoy, 2)
+        costo = round(costo, 2)
+        items.append({
+            "t": t, "nombre": t, "cantidad": round(shares, 6),
+            "precio": round(precio_hoy, 2), "valor_usd": valor,
+            "costo_usd": costo,
+            "pnl_usd": round(valor - costo, 2),
+            "pnl_pct": round((valor / costo - 1) * 100, 2) if costo else None,
+            "dia": _variacion([c for _, c in velas], 1),
+            "w5d": _variacion([c for _, c in velas], 5),
+            "w1m": _variacion([c for _, c in velas], 21),
+        })
+        costo_por_ticker[t] = {
+            "symbol": t, "local": t, "ratio": 1,
+            "cantidad": round(shares, 6), "cantidad_acc": round(shares, 6),
+            "costo": round(costo / shares, 4) if shares else None,
+            "invertido": costo, "compras": sum(1 for o in ops if o["tipo"] == "compra"),
+            "ventas": sum(1 for o in ops if o["tipo"] == "venta"),
+            "via_usd": 0, "via_ccl": 0, "recalibradas": 0, "sin_referencia": 0,
+            "descartadas": 0, "sin_usd": 0, "detalle": [],
+        }
+
+    total = round(sum(x["valor_usd"] for x in items), 2)
+    for x in items:
+        x["peso"] = round(x["valor_usd"] / total * 100, 2) if total else None
+    items.sort(key=lambda x: -x["valor_usd"])
+
+    def resumen(campo):
+        vals = [x[campo] for x in items if isinstance(x.get(campo), (int, float))]
+        return {"med": round(_mediana(vals), 2) if vals else None,
+                "sube": sum(1 for v in vals if v > 0), "n": len(vals)}
+
+    cartera = {
+        "ejemplo": True, "total_usd": total, "papeles": len(items),
+        "actualizado": None, "parcial": False, "faltan": [],
+        "dia": resumen("dia"), "w5d": resumen("w5d"), "w1m": resumen("w1m"),
+        "items": items,
+    }
+    return cartera, ops_por_ticker, costo_por_ticker
+
+
+def completar_metricas(datos: Path, inicio: dict) -> None:
+    """Rellena día / 5 ruedas / 1 mes con las velas horneadas y recalcula los
+    agregados de cada lista."""
+    bars_dir = datos / "bars"
+    cache: dict[str, list[float]] = {}
+
+    def cierres(t: str) -> list[float]:
+        if t in cache:
+            return cache[t]
+        try:
+            j = json.loads((bars_dir / (safe_name(t) + ".json")).read_text("utf-8"))
+            v = [float(b["close"]) for b in j.get("bars", []) if b.get("close")]
+        except Exception:
+            v = []
+        cache[t] = v
+        return v
+
+    for l in inicio.get("listas", []):
+        for s in l.get("simbolos", []):
+            if s.get("dia") is not None and s.get("w5d") is not None and s.get("w1m") is not None:
+                continue
+            v = cierres(str(s.get("t") or ""))
+            if not v:
+                continue
+            s["precio"] = s.get("precio") or round(v[-1], 2)
+            s["dia"] = s.get("dia") if s.get("dia") is not None else _variacion(v, 1)
+            s["w5d"] = s.get("w5d") if s.get("w5d") is not None else _variacion(v, 5)
+            s["w1m"] = s.get("w1m") if s.get("w1m") is not None else _variacion(v, 21)
+        for campo in ("dia", "w5d", "w1m"):
+            vals = [s[campo] for s in l.get("simbolos", []) if isinstance(s.get(campo), (int, float))]
+            l[campo] = {
+                "med": round(_mediana(vals), 2) if vals else None,
+                "sube": sum(1 for x in vals if x > 0),
+                "n": len(vals),
+            }
+
+def _mediana(valores: list[float]):
+    v = sorted(valores)
+    n = len(v)
+    if not n:
+        return None
+    return v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2
+
+
+def rearmar_listas(originales: list[dict], nuevas: dict) -> list[dict]:
+    """Reemplaza las listas de la portada por las de ejemplo, recalculando los
+    agregados (día / 5 ruedas / 1 mes) con los datos de cada símbolo que ya
+    vienen en el payload del visor."""
+    porTicker: dict[str, dict] = {}
+    for l in originales:
+        for s in l.get("simbolos") or []:
+            t = str(s.get("t") or "").upper()
+            if t:
+                porTicker[t] = s
+
+    def resumen(simbolos: list[dict], campo: str) -> dict:
+        vals = [s[campo] for s in simbolos if isinstance(s.get(campo), (int, float))]
+        return {
+            "med": round(_mediana(vals), 2) if vals else None,
+            "sube": sum(1 for v in vals if v > 0),
+            "n": len(vals),
+        }
+
+    salida = []
+    for l in nuevas.get("listas", []):
+        simbolos = [porTicker[t] for t in (l.get("simbolos") or [])
+                    if t.upper() in porTicker]
+        salida.append({
+            "id": l.get("id"), "nombre": l.get("nombre"),
+            "abierta": bool(l.get("abierta", True)),
+            "solo_visor": bool(l.get("solo_visor", False)),
+            "simbolos": simbolos,
+            "dia": resumen(simbolos, "dia"),
+            "w5d": resumen(simbolos, "w5d"),
+            "w1m": resumen(simbolos, "w1m"),
+        })
+    return salida
+
 def get(api: str, path: str, timeout: int = 90):
     url = api.rstrip("/") + path
     with urllib.request.urlopen(url, timeout=timeout) as r:
@@ -63,6 +248,9 @@ def main() -> int:
     ap.add_argument("--max-simbolos", type=int, default=0, help="0 = todos los de las listas")
     ap.add_argument("--repo", default="", help="URL del repo para el banner (vacío = sin link)")
     ap.add_argument("--reusar-datos", action="store_true", help="no vuelve a bajar velas, sólo rehace el index")
+    ap.add_argument("--listas", default="",
+                    help="JSON de listas a publicar (default: las del visor corriendo). "
+                         "Para la demo pública conviene data/watchlists.example.json")
     args = ap.parse_args()
     out = Path(args.out)
     datos = out / "demo-data"
@@ -85,7 +273,12 @@ def main() -> int:
         return 0
 
     print("· listas y nombres")
-    listas = get(args.api, "/api/listas")
+    if args.listas:
+        # Las listas del dueño no se publican: la demo usa las de ejemplo del repo.
+        listas = json.loads(Path(args.listas).read_text("utf-8"))
+        print(f"  (listas de {Path(args.listas).name})")
+    else:
+        listas = get(args.api, "/api/listas")
     nombres = get(args.api, "/api/nombres")
     (datos / "listas.json").write_text(json.dumps(listas, ensure_ascii=False), "utf-8")
     (datos / "nombres.json").write_text(json.dumps(nombres, ensure_ascii=False), "utf-8")
@@ -96,9 +289,15 @@ def main() -> int:
         # La portada real trae la cartera con los papeles que tiene el dueño
         # (cantidades, pesos y el total invertido). Eso no se publica: la demo
         # se sirve sin cartera, solo con las listas de seguimiento.
-        # `oculta` le dice al visor que no muestre la sección: en la demo no
-        # hay cartera y no tiene sentido enseñar un error de lectura.
-        inicio["cartera"] = {"oculta": True, "total_usd": 0, "papeles": 0, "items": []}
+        # La cartera real no se publica. En su lugar va una de ejemplo, armada
+        # más abajo con las velas horneadas, para que la sección se vea normal.
+        inicio["cartera"] = {"ejemplo": True, "total_usd": 0, "papeles": 0,
+                             "parcial": False, "faltan": [], "items": []}
+        if args.listas:
+            # La portada pinta las listas que vienen DENTRO de inicio: hay que
+            # reemplazarlas también, o se publican las del dueño igual.
+            inicio["listas"] = rearmar_listas(inicio.get("listas") or [], listas)
+            print(f"  (portada con {len(inicio['listas'])} listas de ejemplo)")
         (datos / "inicio.json").write_text(json.dumps(inicio, ensure_ascii=False), "utf-8")
     except Exception as e:  # la portada es opcional
         print("  (sin inicio:", e, ")")
@@ -169,6 +368,24 @@ def main() -> int:
             (pre_dir / (safe_name(t) + ".json")).write_text(json.dumps(p), "utf-8")
         except Exception:
             pass
+
+    # Los papeles de las listas de ejemplo que no seguía el visor no tienen
+    # métricas en /api/inicio: se calculan con las velas ya horneadas para que
+    # ninguna lista quede vacía en la demo.
+    if args.listas:
+        completar_metricas(datos, inicio)
+        cartera, ops_demo, costo_demo = cartera_y_ops_de_ejemplo(datos)
+        inicio["cartera"] = cartera
+        for sub, conjunto in (("ops", ops_demo), ("costo", costo_demo)):
+            d = datos / sub
+            if d.exists():
+                shutil.rmtree(d)
+            d.mkdir()
+            for t, valor in conjunto.items():
+                (d / (safe_name(t) + ".json")).write_text(json.dumps(valor, ensure_ascii=False), "utf-8")
+        print(f"  (cartera de ejemplo: {cartera['papeles']} papeles, "
+              f"{sum(len(v) for v in ops_demo.values())} operaciones)")
+        (datos / "inicio.json").write_text(json.dumps(inicio, ensure_ascii=False), "utf-8")
 
     print("· armando el index")
     idx = (out / "index.html").read_text("utf-8")

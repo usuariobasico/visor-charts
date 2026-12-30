@@ -155,8 +155,16 @@
       });
     }
 
-    if (p === '/api/operaciones') return Promise.resolve(json({ symbol: sym, operaciones: [] }));
-    if (p === '/api/costo') return Promise.resolve(json(stub(sym).costo));
+    if (p === '/api/operaciones') {
+      return cargar('demo-data/ops/' + nombreArchivo(sym) + '.json')
+        .then(function (ops) { return json({ symbol: sym, operaciones: ops }); })
+        .catch(function () { return json({ symbol: sym, operaciones: [] }); });
+    }
+    if (p === '/api/costo') {
+      return cargar('demo-data/costo/' + nombreArchivo(sym) + '.json')
+        .then(json)
+        .catch(function () { return json(stub(sym).costo); });
+    }
     if (p === '/api/drawings') return Promise.resolve(json({ symbol: sym, updatedAt: 0, overlays: [] }));
     if (p === '/api/operaciones-todas') {
       return Promise.resolve(json({ totales: { operaciones: 0, compras: 0, ventas: 0, tickers: 0, manuales: 0, realizado: 0, no_realizado: 0, invertido: 0 }, porTicker: {}, filas: [] }));
