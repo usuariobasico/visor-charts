@@ -2717,6 +2717,7 @@ function serieCartera(cuenta) {
   const cant = new Map();     // chart -> cantidad en cartera
   const costo = new Map();    // chart -> costo de lo que sigue en cartera
   let realizado = 0;          // ganancia de las ventas ya cerradas
+  let realizadoAcum = 0;
   const ultimo = new Map();   // chart -> último cierre conocido
   let compras = 0, ventas = 0, iOp = 0, previo = null, divAcum = 0, iDiv = 0;
   const puntos = [];
@@ -2730,6 +2731,7 @@ function serieCartera(cuenta) {
         // realizadas: lo vendido menos el costo promedio de lo que había
         const prom = qAntes > 0 ? cAntes / qAntes : o.precio;
         realizado += o.acc * (o.precio - prom);
+        realizadoAcum = realizado;
         cant.set(o.chart, qAntes - o.acc);
         costo.set(o.chart, Math.max(0, cAntes - o.acc * prom));
         ventas += o.acc * o.precio;
@@ -2756,6 +2758,11 @@ function serieCartera(cuenta) {
 
     const aportes = compras - ventas;
     const resultado = valor - aportes + divAcum;
+    // costo de lo que está en cartera a esta fecha, para separar realizadas de
+    // no realizadas punto por punto
+    let costoVivoPunto = 0;
+    for (const [t, q] of cant) if (q > 0) costoVivoPunto += costo.get(t) || 0;
+    const noRealPunto = valor - costoVivoPunto;
     puntos.push({
       f,
       v: r2(valor),
@@ -2765,6 +2772,13 @@ function serieCartera(cuenta) {
       // y dibuja picos de miles por ciento: mejor sin dato que con ruido
       pct: aportes > 500 ? r2((resultado / aportes) * 100) : null,
       d: previo == null ? null : r2(resultado - previo),
+      // acumulados, para que la portada pueda mostrar cifras del período
+      // elegido (no sólo "desde el principio")
+      // realizadas por diferencia, igual que el total: así el desglose de
+      // cualquier período suma exacto contra la ganancia del período
+      re: r2(resultado - noRealPunto - divAcum),
+      nr: r2(noRealPunto),
+      dv: r2(divAcum),
     });
     previo = resultado;
   }

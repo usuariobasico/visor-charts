@@ -4815,35 +4815,41 @@
     if (puntos.length < 2) { sec.hidden = true; return; }
     const ult = puntos[puntos.length - 1];
     const primero = puntos[0];
-    const delta = (ult.v || 0) - (primero.v || 0);
+    // TODO LO QUE SE MUESTRA ES DEL PERÍODO ELEGIDO: si mirás el último mes,
+    // el número grande, el porcentaje y el desglose son del último mes
+    const dTotal = (ult.r || 0) - (primero.r || 0);
+    const dDiv = (ult.dv || 0) - (primero.dv || 0);
+    const dRe = (ult.re || 0) - (primero.re || 0);
+    const dNoRe = (ult.nr || 0) - (primero.nr || 0);
+    const pctPeriodo = (ult.a || 0) > 500 ? (dTotal / ult.a) * 100 : null;
+    const NOMBRE = { '1M': 'último mes', '6M': 'últimos 6 meses', '1A': 'último año', '3A': 'últimos 3 años', MAX: 'desde el principio' };
 
     // --- valor total ---
     const vEl = $('#irValor');
     if (vEl) {
-      // al lado del total va la GANANCIA acumulada, no la diferencia contra la
-      // primera rueda: en 2020 la cartera valía US$ 32 y ese delta no dice nada
-      const res = ult.r || 0;
-      const cls = res >= 0 ? 'ir-up' : 'ir-down';
-      const flecha = res >= 0 ? '▲' : '▼';
+      const cls = dTotal >= 0 ? 'ir-up' : 'ir-down';
+      const flecha = dTotal >= 0 ? '▲' : '▼';
       vEl.innerHTML = 'US$ ' + num(ult.v, 0) +
-        `<span class="ir-sub ${cls}">${flecha} US$ ${num(Math.abs(res), 0)}` +
-        (ult.pct == null ? '' : ` (${num(Math.abs(ult.pct), 1)}%)`) + '</span>';
+        `<span class="ir-sub ${cls}">${flecha} US$ ${num(Math.abs(dTotal), 0)}` +
+        (pctPeriodo == null ? '' : ` (${num(Math.abs(pctPeriodo), 1)}%)`) + '</span>';
     }
     irLinea($('#cvValor'), puntos.map((p) => p.v), puntos.map((p) => p.f), {});
 
     // --- rendimiento ---
     const rEl = $('#irRend');
     if (rEl) {
-      const r = ult.pct;
-      const cls = r == null ? '' : r >= 0 ? 'ir-up' : 'ir-down';
-      rEl.innerHTML = `<span class="${cls}">${r == null ? '—' : (r > 0 ? '+' : r < 0 ? '−' : '') + num(Math.abs(r), 2) + '%'}</span>`;
+      const cls = pctPeriodo == null ? '' : pctPeriodo >= 0 ? 'ir-up' : 'ir-down';
+      rEl.innerHTML = `<span class="${cls}">${pctPeriodo == null ? '—' : (pctPeriodo > 0 ? '+' : pctPeriodo < 0 ? '−' : '') + num(Math.abs(pctPeriodo), 2) + '%'}</span>`;
     }
-    const conPct = puntos.filter((p) => p.pct != null);
-    const pcts = conPct.map((p) => p.pct);
+    // la curva arranca en 0 al inicio del período: así el último punto es,
+    // exactamente, el porcentaje que muestra el número grande
+    const base = primero.r || 0;
+    const conPct = puntos.filter((p) => (ult.a || 0) > 500);
+    const pcts = conPct.map((p) => (((p.r || 0) - base) / ult.a) * 100);
     irLinea($('#cvRend'), pcts, conPct.map((p) => p.f), {
       cero: true,
-      color: (ult.pct || 0) >= 0 ? '#3fbf7f' : '#e05a5a',
-      relleno: (ult.pct || 0) >= 0 ? 'rgba(63,191,127,.25)' : 'rgba(224,90,90,.25)',
+      color: (pctPeriodo || 0) >= 0 ? '#3fbf7f' : '#e05a5a',
+      relleno: (pctPeriodo || 0) >= 0 ? 'rgba(63,191,127,.25)' : 'rgba(224,90,90,.25)',
     });
 
     // --- resultado por rueda (últimas 21 ruedas del período) ---
@@ -4859,28 +4865,17 @@
 
     // --- desglose del resultado, como en Revolut ---
     const tot = $('#irTotal'), re = $('#irRealizado'), nr = $('#irNoRealizado'), dv = $('#irDiv');
-    const firmado = (v) => (v < 0 ? '−' : '+') + 'US$ ' + num(Math.abs(v), 0);
+    const firmado = (v) => (Math.abs(v) < 0.5 ? 'US$ 0' : (v < 0 ? '−' : '+') + 'US$ ' + num(Math.abs(v), 0));
     const clase = (v) => (v >= 0 ? 'ir-up' : 'ir-down');
     if (tot) {
-      const r = d.resultado || 0;
-      tot.textContent = firmado(r);
-      tot.className = clase(r);
+      tot.textContent = firmado(dTotal);
+      tot.className = clase(dTotal);
     }
-    if (re) {
-      const v = d.realizado || 0;
-      re.textContent = firmado(v);
-      re.className = clase(v);
-    }
-    if (nr) {
-      const v = d.no_realizado || 0;
-      nr.textContent = firmado(v);
-      nr.className = clase(v);
-    }
-    if (dv) {
-      const v = d.dividendos || 0;
-      dv.textContent = firmado(v);
-      dv.className = clase(v);
-    }
+    if (re) { re.textContent = firmado(dRe); re.className = clase(dRe); }
+    if (nr) { nr.textContent = firmado(dNoRe); nr.className = clase(dNoRe); }
+    if (dv) { dv.textContent = firmado(dDiv); dv.className = clase(dDiv); }
+    const lblTot = $('#irTotLbl');
+    if (lblTot) lblTot.textContent = 'Ganancia del período · ' + (NOMBRE[RES.rango] || 'período');
 
     // --- pie: de dónde sale cada número ---
     const pie = $('#irPie');
