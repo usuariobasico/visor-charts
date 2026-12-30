@@ -2774,9 +2774,11 @@ function serieCartera(cuenta) {
       d: previo == null ? null : r2(resultado - previo),
       // acumulados, para que la portada pueda mostrar cifras del período
       // elegido (no sólo "desde el principio")
-      // realizadas por diferencia, igual que el total: así el desglose de
-      // cualquier período suma exacto contra la ganancia del período
-      re: r2(resultado - noRealPunto - divAcum),
+      // realizadas de verdad: lo vendido menos su costo promedio al momento de
+      // vender. Con las ventas que no tienen compra en el libro el costo sale
+      // incompleto, y esa diferencia se expone aparte en la portada (no se
+      // esconde dentro de "realizadas", que es el número que uno audita)
+      re: r2(realizado),
       nr: r2(noRealPunto),
       dv: r2(divAcum),
     });
@@ -2790,7 +2792,7 @@ function serieCartera(cuenta) {
   // promedio esa cuenta no cerraría. Así los tres números siempre suman.
   const costoVivo = [...costo.entries()].reduce((a, [t, c]) => (cant.get(t) > 0 ? a + c : a), 0);
   const noRealizado = ult.v - costoVivo;
-  const realizadoFinal = ult.r - noRealizado - divAcum;
+  const realizadoFinal = ult.r - noRealizado - divAcum;  // ya no se usa abajo
   // cuentas que aparecen en el libro, para el desplegable de la portada.
   // `cuenta` es la cartera real del broker (IOL tiene dos: la local y la de
   // EE.UU.); `broker` queda como respaldo en las operaciones viejas.
@@ -2810,8 +2812,10 @@ function serieCartera(cuenta) {
     total_usd: ult.v,
     aportes: ult.a,
     resultado: ult.r,
-    realizado: r2(realizadoFinal),
+    realizado: r2(realizado),
     no_realizado: r2(noRealizado),
+    // lo que el libro no puede explicar: ventas sin compra registrada
+    ajuste: r2(ult.r - realizado - noRealizado - divAcum),
     dividendos: r2(divAcum),
     pct: ult.pct,
     cuentas,

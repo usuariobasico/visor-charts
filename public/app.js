@@ -4821,6 +4821,9 @@
     const dDiv = (ult.dv || 0) - (primero.dv || 0);
     const dRe = (ult.re || 0) - (primero.re || 0);
     const dNoRe = (ult.nr || 0) - (primero.nr || 0);
+    // lo que no cierra contra la ganancia del período: ventas cuyo costo no está
+    // en el libro (compras que el broker no devuelve). Se muestra, no se esconde
+    const dAj = dTotal - dRe - dNoRe - dDiv;
     const pctPeriodo = (ult.a || 0) > 500 ? (dTotal / ult.a) * 100 : null;
     const NOMBRE = { '1M': 'último mes', '6M': 'últimos 6 meses', '1A': 'último año', '3A': 'últimos 3 años', MAX: 'desde el principio' };
 
@@ -4874,6 +4877,12 @@
     if (re) { re.textContent = firmado(dRe); re.className = clase(dRe); }
     if (nr) { nr.textContent = firmado(dNoRe); nr.className = clase(dNoRe); }
     if (dv) { dv.textContent = firmado(dDiv); dv.className = clase(dDiv); }
+    const ajFila = $('#irAjFila'), ajEl = $('#irAj');
+    if (ajFila && ajEl) {
+      ajFila.hidden = Math.abs(dAj) < 1;
+      ajEl.textContent = firmado(dAj);
+      ajEl.className = 'ir-ajuste';
+    }
     const lblTot = $('#irTotLbl');
     if (lblTot) lblTot.textContent = 'Ganancia del período · ' + (NOMBRE[RES.rango] || 'período');
 

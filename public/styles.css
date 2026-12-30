@@ -1156,6 +1156,7 @@ html.arranque-inicio body::after {
 .ir-dot-a { background: #3fbf7f; }
 .ir-dot-b { background: #4a90d9; }
 .ir-dot-c { background: #c9a227; }
+.ir-dot-d { background: #6b7280; }
 .ir-pie {
   display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--muted);
   padding: 4px 1px 3px; border-top: 1px solid #1b2230; margin-top: 4px;
@@ -1176,3 +1177,5 @@ html.arranque-inicio body::after {
   .ir-cv { height: 108px; }
   .ir-nota { margin-left: 0; flex-basis: 100%; }
 }
+
+.ir-ajuste { color: var(--muted) !important; font-weight: 500 !important; }
