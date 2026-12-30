@@ -28,6 +28,8 @@ draws your average cost on the chart.
   (median across a basket of liquid CEDEARs, recomputed live during the
   session), plus the paper's own implied dollar and both legs of the math.
   Nothing else open source does this.
+- **Your trades marked on the chart** (buy/sell): hover a mark to see quantity,
+  price per unit and the total amount of that trade.
 - Unlimited drawings: trend line, ray, horizontal, vertical, box, channel,
   Fibonacci. Saved per ticker and kept across restarts.
 - Pan and **cursor-anchored zoom**: the candle under your pointer stays where it

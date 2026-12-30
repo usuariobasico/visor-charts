@@ -25,6 +25,8 @@ operaciones** opcional para ver tu costo promedio sobre el gráfico.
   pesos y a qué precio quedaría con el **CCL promedio del mercado** (mediana del
   CCL implícito de una canasta de papeles de volumen, recalculada en vivo
   durante la rueda), más el CCL del papel y las dos patas del cálculo.
+- **Marcas de tus operaciones** sobre el gráfico (compra/venta): al pasar el
+  mouse por una marca se ve la cantidad, el precio por unidad y el monto total.
 - Dibujos ilimitados: tendencia, rayo, horizontal, vertical, caja, canal, fibo.
   Se guardan por ticker y sobreviven al reinicio.
 - Pan y zoom **anclado al cursor**: la vela que tenés bajo el puntero se queda
