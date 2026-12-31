@@ -3616,6 +3616,16 @@ async function handle(req, res, url) {
         const parsed = JSON.parse(body);
         const overlays = Array.isArray(parsed.overlays) ? parsed.overlays : [];
         if (overlays.length > 5000) return json(res, 413, { error: 'demasiados dibujos' });
+        // si otro dispositivo guardó después del `base` que trae este cliente,
+        // no se pisa: el que quedó atrasado se recarga en vez de borrar lo ajeno
+        try {
+          const prevRaw = await fsp.readFile(file, 'utf8');
+          const prev = JSON.parse(prevRaw);
+          const base = Number(parsed.base);
+          if (Number.isFinite(base) && Number(prev.updatedAt) > base) {
+            return json(res, 409, { error: 'otro dispositivo guardó después', updatedAt: prev.updatedAt });
+          }
+        } catch (_) { /* archivo nuevo: no hay con qué comparar */ }
         const out = { symbol, updatedAt: Date.now(), overlays };
         // copia de la versión anterior: un guardado vacío por accidente (otra
         // pestaña, un test) no debe llevarse puesto lo que había dibujado
@@ -3625,7 +3635,7 @@ async function handle(req, res, url) {
         } catch (_) {}
         await fsp.writeFile(file + '.tmp', JSON.stringify(out));
         await fsp.rename(file + '.tmp', file);
-        return json(res, 200, { ok: true, count: overlays.length });
+        return json(res, 200, { ok: true, count: overlays.length, updatedAt: out.updatedAt });
       } catch (e) {
         return json(res, 400, { error: String(e.message || e) });
       }

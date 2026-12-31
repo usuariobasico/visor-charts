@@ -13,6 +13,7 @@
     selectedId: null,
     lastSaved: null,
     drawingsReady: false,   // ¿ya se leyeron los dibujos de este ticker?
+    drawingsStamp: null,    // updatedAt del servidor que tenemos en pantalla
     saveTimer: null,
     // Imán: 'normal' (libre) | 'weak_magnet' (pega dentro de 8 px) | 'strong_magnet' (pega siempre)
     mostrarOps: (() => {
@@ -217,11 +218,11 @@
       apiJson(`/api/precalc?symbol=${encodeURIComponent(symbol)}`),
     drawings: (symbol) =>
       apiJson(`/api/drawings?symbol=${encodeURIComponent(symbol)}`),
-    saveDrawings: (symbol, overlays) =>
+    saveDrawings: (symbol, overlays, base) =>
       apiJson(`/api/drawings?symbol=${encodeURIComponent(symbol)}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ overlays }),
+        body: JSON.stringify({ overlays, base: base || undefined }),
       }),
   };
 
@@ -1082,11 +1083,19 @@
     if (json === state.lastSaved) return;
     setStatus('guardando…');
     try {
-      await api.saveDrawings(state.symbol, overlays);
+      const r = await api.saveDrawings(state.symbol, overlays, state.drawingsStamp);
+      if (r && r.updatedAt) state.drawingsStamp = r.updatedAt;
       state.lastSaved = json;
       const d = new Date();
       setStatusDibujos(`guardado ✓ ${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })} · ${plural(overlays.length, 'dibujo', 'dibujos')}`);
     } catch (e) {
+      // 409: otro dispositivo (tablet/celular) guardó después. En vez de pisarlo
+      // con lo que tenemos acá, se recargan los suyos.
+      if (/otro dispositivo/.test(e.message)) {
+        setStatusDibujos('otro dispositivo cambió los dibujos · recargando');
+        try { clearOverlays(); await loadDrawings(); } catch (_) {}
+        return;
+      }
       setStatus('error al guardar: ' + e.message, true);
     }
   }
@@ -1114,6 +1123,7 @@
         mode: ov.mode,
       });
     }
+    state.drawingsStamp = (data && data.updatedAt) || null;
     state.lastSaved = JSON.stringify(serializeOverlays());
     state.drawingsReady = true;
     setStatusDibujos(list.length ? `${plural(list.length, 'dibujo', 'dibujos')} guardados` : '');
