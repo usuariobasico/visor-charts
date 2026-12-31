@@ -111,10 +111,47 @@ done
 curl -s localhost:8791/api/cuentas | jq '.cuentas[] | [.id, .nombre]'
 ```
 
+## La columna `operaciones.cuenta` en detalle
+
+```sql
+broker TEXT NOT NULL,          -- proveedor: iol_arg, balanz
+cuenta TEXT,                   -- cartera: iol_arg, iol_eeuu, balanz, balanz_cera
+                               -- nullable, sin default, sin FK, sin CHECK
+```
+
+`broker` es obligatorio; `cuenta` no. Por eso **cualquier camino que inserte una
+operación sin acordarse de la cuenta la deja en NULL** — pasó con las 8
+aperturas de posición (compras sin monto, `total_ars = 0`, anteriores a oct-2023).
+
+Al leer, `serve.py` resuelve el hueco con `COALESCE(cuenta, principal(broker))`.
+Eso funciona, pero es una **suposición**: si el día de mañana ese broker tiene
+dos carteras y una operación huérfana, se va a la principal sin avisar.
+
+### Blindaje (desde 2026-12-31)
+
+1. Las filas huérfanas se completaron: **0 NULL** en la base.
+2. Un trigger completa cualquier inserción futura, venga de donde venga:
+
+```sql
+CREATE TRIGGER operaciones_cuenta_default
+AFTER INSERT ON operaciones
+FOR EACH ROW WHEN NEW.cuenta IS NULL OR NEW.cuenta = ''
+BEGIN
+  UPDATE operaciones SET cuenta = COALESCE(
+      (SELECT id FROM cuentas WHERE broker = NEW.broker ORDER BY principal DESC LIMIT 1),
+      NEW.broker)
+  WHERE id = NEW.id;
+END;
+```
+
+Así un script nuevo, un backfill o un INSERT a mano no pueden volver a dejar
+operaciones sin cartera.
+
 ## Deuda pendiente
 
 - `operaciones.cuenta` sigue siendo `TEXT` libre: no hay FK contra `cuentas`.
-  Se valida al leer, no al escribir.
+  Un valor mal escrito (`IOL_ARG` en mayúsculas) no da error, simplemente no
+  matchea y la posición desaparece. El trigger evita los NULL, no los typos.
 - El `brokers` de la base sigue teniendo una fila por proveedor; ya no se usa
   para agrupar carteras, pero quedó por compatibilidad.
 - El resumen gráfico (valor/rendimiento) y la tabla de posiciones tienen
