@@ -147,35 +147,58 @@ END;
 Así un script nuevo, un backfill o un INSERT a mano no pueden volver a dejar
 operaciones sin cartera.
 
-### Validación de la cartera (FK emulada)
+### La clave foránea, ahora de verdad
 
-SQLite no permite agregar una FK a una tabla existente sin rehacer la tabla
-entera, así que la relación se impone con un trigger:
+Al principio la relación se emulaba con un trigger. El 2026-12-31 la tabla se
+rehízo para que la base misma la garantice:
 
 ```sql
-CREATE TRIGGER operaciones_cuenta_valida
-BEFORE INSERT ON operaciones
-FOR EACH ROW
-WHEN NEW.cuenta IS NOT NULL AND NEW.cuenta <> ''
- AND NOT EXISTS (SELECT 1 FROM cuentas WHERE id = NEW.cuenta AND broker = NEW.broker)
- AND EXISTS (SELECT 1 FROM cuentas WHERE broker = NEW.broker)
-BEGIN
-  SELECT RAISE(ABORT, 'cartera desconocida para ese broker: registrala primero en la tabla cuentas');
-END;
+CREATE TABLE operaciones (
+    ...
+    cuenta TEXT NOT NULL REFERENCES cuentas(id) ON UPDATE CASCADE,
+    UNIQUE (transaccion_nro, broker)
+);
 ```
 
-Comportamiento verificado:
+Dos cambios chicos pero decisivos:
+
+1. **`NOT NULL`**: no existe una operación sin cartera. Punto.
+2. **`REFERENCES cuentas(id)`**: solo acepta una cartera que exista.
+
+Y uno que no se ve en el esquema pero es el que hace que la FK sirva:
+
+```python
+self.conn = sqlite3.connect(path)
+self.conn.execute("PRAGMA foreign_keys = ON")
+```
+
+**SQLite no hace cumplir las claves foráneas por defecto**, y la opción es por
+conexión, no por base. Sin esa línea la FK sería decorativa: ahí es donde mucha
+gente cree que tiene integridad y no la tiene.
+
+`operaciones` se rehizo en una transacción (crear nueva, copiar 691 filas,
+renombrar) con el servicio parado. Verificado después: 691 filas, `integrity_check`
+ok, `foreign_key_check` vacío y las posiciones por cartera idénticas
+(42 / 9 / 8 / 0).
+
+Comportamiento con la FK puesta:
 
 | Intento | Resultado |
 |---|---|
-| `iol_arg` + `iol_arg` | entra |
-| `balanz` + `iol_eeuu` | **aborta**: esa cartera no es de ese broker |
-| `iol_arg` + `IOL_ARG` (mayúsculas) | **aborta**: es un typo, no una cartera |
-| broker nuevo + cartera nueva (`revolut` + `revolut_eur`) | entra, para poder arrancar |
-| `cuenta` vacía | entra y el trigger anterior le pone la principal |
+| broker con cartera, sin `cuenta` | entra en la **principal** de ese broker |
+| cartera válida | entra |
+| cartera de otro broker | **aborta**: `la cartera iol_eeuu no pertenece al broker balanz` |
+| cartera inexistente (`IOL_ARG`) | **aborta**: `la cartera 'IOL_ARG' no existe` |
+| broker nuevo, sin cartera | entra y **registra** la cartera principal del broker |
 
-La tercera fila es la que importa: el error se ve al escribir, no tres semanas
-después cuando falta una posición.
+La resolución vive en `DB.resolver_cuenta(broker, cuenta)`, y todo lo que
+inserta pasa por ahí (`insert_operacion`, `sync_db`, `cerrar_db`,
+`persist_eventos`). Antes `sync_db` escribía `cuenta = 'iol_arg'` **fijo**: una
+operación de Balanz entraba a la cartera de IOL.
+
+Queda además un trigger que da un mensaje legible cuando la cartera existe pero
+es de otro broker — la FK sola diría `FOREIGN KEY constraint failed`, que no
+ayuda a nadie.
 
 ### Formulario
 
@@ -208,9 +231,11 @@ cartera predefinida ni hace falta tocar SQL.
 
 ## Deuda pendiente
 
-- La FK está **emulada con triggers**, no declarada. Una `UPDATE` sobre
-  `operaciones.cuenta` no pasa por la validación (solo `INSERT`). El panel nunca
-  actualiza la cartera de una operación existente, pero un script podría.
+- El `ON UPDATE CASCADE` cubre el cambio de id de una cartera, pero **no hay
+  `ON DELETE`**: borrar una cartera con operaciones falla, que es lo que
+  queremos (mejor que borrar historial en silencio).
+- `operaciones_historico` (tabla vieja, de la migración) sigue sin FK. Es un
+  archivo histórico, no se lee para calcular.
 - El `brokers` de la base sigue teniendo una fila por proveedor; ya no se usa
   para agrupar carteras, pero quedó por compatibilidad.
 - El resumen gráfico (valor/rendimiento) y la tabla de posiciones tienen
