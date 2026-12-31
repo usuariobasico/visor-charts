@@ -871,6 +871,8 @@ async function fetchBars(symbol, rangeKey, tfRaw) {
       bars,
     };
   }
+  // bonos argentinos: si no hay velas propias, traerlas de data912
+  if (store.resumen(symbol, '1d').n < 2) await asegurarSerieAr(symbol);
   const cfg = RANGES[rangeKey] || RANGES['1A'];
   let bars = [];
   let origen = '';
@@ -2707,7 +2709,120 @@ function opsSinHuecos(ops) {
   return salida;
 }
 
-function serieCartera(cuenta) {
+/* ---------- bonos, letras y ONs de BYMA: data912 ----------
+   Yahoo/Nasdaq no tienen los bonos argentinos, por eso 25 papeles de la cartera
+   quedaban "sin serie" y se valuaban a costo. data912 publica la serie diaria
+   de los bonos desde 2021. El precio viene por LÁMINA de 100 nominales, así que
+   se divide por 100 para dejarlo en USD por nominal — la misma unidad del libro
+   de operaciones (GD35 = 0,72, no 72).
+
+   Los que cotizan sólo en pesos (BYMA, WBO) se pasan a USD con el CCL del día:
+   data/ccl_historico.json. Las ONs (PNXCO, TLCMO, YMCXO…) no tienen historia
+   en ninguna fuente pública: esas quedan valuadas a costo. */
+const D912 = 'https://data912.com';
+let cclHist = null;
+function cclHistDe(fecha) {
+  if (!cclHist) {
+    try { cclHist = JSON.parse(fs.readFileSync(path.join(DATA, 'ccl_historico.json'), 'utf8')); }
+    catch (_) { cclHist = {}; }
+  }
+  const claves = Object.keys(cclHist);
+  if (!claves.length) return null;
+  if (cclHist[fecha]) return cclHist[fecha];
+  let mejor = null;
+  for (const k of claves) if (k <= fecha && (!mejor || k > mejor)) mejor = k;
+  return mejor ? cclHist[mejor] : cclHist[claves[0]];
+}
+
+const AR_SERIE = new Map();   // symbol -> intento (ms) para no martillar
+
+/* ONs: data912 no publica historia, pero sí la lista en vivo. Se guarda un
+   cierre por día y la serie se va armando sola desde hoy. El precio viene por
+   lámina de 100 nominales en pesos: /100 y /CCL para dejarlo en USD por nominal. */
+let corpLive = { t: 0, mapa: null };
+
+/** CCL de hoy: el que usa el servicio de cartera para valuar las ONs. Si no
+    responde, cae al histórico (que puede estar unos días atrás). */
+let cclHoyCache = { t: 0, v: null };
+async function cclHoy(fecha) {
+  if (cclHoyCache.v && Date.now() - cclHoyCache.t < 30 * 60 * 1000) return cclHoyCache.v;
+  try {
+    const d = await carteraGet('/api/posiciones?broker=balanz', 15000);
+    const p0 = (d && d.posiciones || []).find((x) => x && x.ccl);
+    if (p0 && Number(p0.ccl) > 0) {
+      cclHoyCache = { t: Date.now(), v: Number(p0.ccl) };
+      return cclHoyCache.v;
+    }
+  } catch (_) { /* sigue con el histórico */ }
+  return cclHistDe(fecha);
+}
+async function fotosON() {
+  if (corpLive.mapa && Date.now() - corpLive.t < 3600 * 1000) return corpLive.mapa;
+  try {
+    const r = await pedir(D912 + '/live/arg_corp', { headers: { 'user-agent': UA, accept: 'application/json' }, timeout: 12000 });
+    if (!r.ok) return corpLive.mapa || new Map();
+    const j = await r.json();
+    const m = new Map();
+    for (const x of j || []) if (x && x.symbol && Number(x.c) > 0) m.set(String(x.symbol).toUpperCase(), Number(x.c));
+    corpLive = { t: Date.now(), mapa: m };
+  } catch (_) { /* se sigue con lo que haya */ }
+  return corpLive.mapa || new Map();
+}
+
+async function asegurarSerieAr(symbol) {
+  const { n } = store.resumen(symbol, '1d');
+  if (n >= 2) return false;
+  const clave = `ar-serie:${symbol}`;
+  const ultimoIntento = Number(store.getMeta(clave) || 0);
+  if (Date.now() - ultimoIntento < 6 * 3600 * 1000) return false;
+  store.setMeta(clave, Date.now());
+
+  const rutas = [
+    [`/historical/bonds/${symbol}D`, 'usd-lamina'],
+    [`/historical/bonds/${symbol}`, 'ars-lamina'],
+    [`/historical/stocks/${symbol}`, 'ars-accion'],
+    [`/historical/cedears/${symbol}`, 'ars-accion'],
+  ];
+  for (const [ruta, modo] of rutas) {
+    let raw;
+    try {
+      const r = await pedir(D912 + ruta, { headers: { 'user-agent': UA, accept: 'application/json' }, timeout: 15000 });
+      if (!r.ok) continue;
+      raw = await r.json();
+    } catch (_) { continue; }
+    if (!Array.isArray(raw) || raw.length < 2) continue;
+    const bars = [];
+    for (const x of raw) {
+      const c = Number(x.c);
+      if (!Number.isFinite(c) || c <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(x.date || '')) continue;
+      let usd = c;
+      if (modo === 'usd-lamina') usd = c / 100;
+      else if (modo === 'ars-lamina') { const ccl = cclHistDe(x.date); if (!ccl) continue; usd = c / 100 / ccl; }
+      else { const ccl = cclHistDe(x.date); if (!ccl) continue; usd = c / ccl; }
+      if (!(usd > 0)) continue;
+      const ts = Date.parse(x.date + 'T00:00:00Z');
+      bars.push({ timestamp: ts, open: usd, high: usd, low: usd, close: usd, volume: Number(x.v) || 0 });
+    }
+    if (bars.length < 2) continue;
+    store.guardarVelas(symbol, '1d', bars);
+    return true;
+  }
+  // ON: sin historia pública, se guarda el cierre de hoy y la serie se arma sola
+  const mapa = await fotosON();
+  const px = mapa.get(String(symbol).toUpperCase());
+  if (px) {
+    const hoy = new Date().toISOString().slice(0, 10);
+    const ccl = await cclHoy(hoy);
+    if (ccl) {
+      const usd = px / 100 / ccl;
+      store.guardarVelas(symbol, '1d', [{ timestamp: Date.parse(hoy + 'T00:00:00Z'), open: usd, high: usd, low: usd, close: usd, volume: 0 }]);
+      return true;
+    }
+  }
+  return false;
+}
+
+async function serieCartera(cuenta) {
   const clave = cuenta || 'todas';
   const cache = serieCache.get(clave);
   if (cache && Date.now() - cache.t < SERIE_TTL_MS) return cache.datos;
@@ -2744,21 +2859,39 @@ function serieCartera(cuenta) {
   const desdeMs = Date.parse(ops[0].fecha + 'T00:00:00Z') - 7 * 864e5;
   const cierres = new Map();   // chart -> Map(fecha -> cierre)
   const sinSerie = [];
+  // bonos/letras/ONs sin velas: se bajan de data912, de a 4 en paralelo y una
+  // vez cada 6 h por papel (si no, el primer pedido tardaba 50 s)
+  const faltan = [...new Set(ops.map((o) => o.chart))].filter((t) => store.resumen(t, '1d').n < 2);
+  let trajo = false;
+  for (let i = 0; i < faltan.length; i += 4) {
+    const hechos = await Promise.all(faltan.slice(i, i + 4).map((t) => asegurarSerieAr(t).catch(() => false)));
+    if (hechos.some(Boolean)) trajo = true;
+  }
+  // si se bajó alguna serie nueva, la caché de 10 min quedó vieja: se tira y se
+  // recalcula con los papeles recién incorporados
+  if (trajo) serieCache.clear();
   for (const t of new Set(ops.map((o) => o.chart))) {
     let velas = [];
     try { velas = store.leerVelas(t, '1d', desdeMs); } catch (_) { /* sin base */ }
-    // los papeles que cotizan sólo en Buenos Aires quedan guardados con .BA
+    // los papeles que cotizan sólo en Buenos Aires quedan guardados con .BA.
+    // Ojo: solo se pisa si el .BA trae algo — antes una lectura vacía borraba
+    // la única vela que teníamos (las ONs de data912 quedaban sin serie).
     if (velas.length < 2) {
-      try { velas = store.leerVelas(t + '.BA', '1d', desdeMs); } catch (_) { /* idem */ }
+      try {
+        const alt = store.leerVelas(t + '.BA', '1d', desdeMs);
+        if (alt.length) velas = alt;
+      } catch (_) { /* idem */ }
     }
-    if (velas.length < 2) { sinSerie.push(t); continue; }
+    // con una sola vela alcanza: las ONs no tienen historia pública y la serie
+    // se arma desde el primer cierre que guardamos (antes quedaban afuera)
+    if (velas.length < 1) { sinSerie.push(t); continue; }
     const m = new Map();
     for (const v of velas) {
       if (Number.isFinite(v.close) && v.close > 0) {
         m.set(new Date(v.timestamp).toISOString().slice(0, 10), v.close);
       }
     }
-    if (m.size < 2) { sinSerie.push(t); continue; }
+    if (m.size < 1) { sinSerie.push(t); continue; }
     cierres.set(t, m);
   }
   if (!cierres.size) return { ...vacio, sin_serie: sinSerie, parcial: true };
@@ -3170,10 +3303,27 @@ async function handle(req, res, url) {
 
   // Serie histórica de la cartera (valor, rendimiento y resultado por rueda).
   // Sale del libro de operaciones + las velas diarias guardadas; se cachea 10 min.
+  if (p === '/api/_dbg') {
+    const syms = ['TLCMO','PNXCO','YMCXO','GD35'];
+    const ops = leerLibro().ops.filter((o) => Number(o.cantidad) > 0);
+    const primera = ops.map((o) => o.fecha).sort()[0];
+    const desde = Date.parse(primera + 'T00:00:00Z') - 7 * 864e5;
+    const out = { primera, desde: new Date(desde).toISOString().slice(0, 10), syms: {} };
+    for (const t of syms) {
+      out.syms[t] = {
+        ops: ops.filter((o) => (o.chart || o.ticker) === t).length,
+        resumen: store.resumen(t, '1d'),
+        velas: store.leerVelas(t, '1d', desde).length,
+        enLibro: new Set(ops.map((o) => o.chart || o.ticker)).has(t),
+      };
+    }
+    return json(res, 200, out);
+  }
+
   if (p === '/api/cartera-serie') {
     try {
       const cta = String(url.searchParams.get('cuenta') || '').trim();
-      return json(res, 200, serieCartera(/^[a-z0-9_]{2,24}$/.test(cta) ? cta : null));
+      return json(res, 200, await serieCartera(/^[a-z0-9_]{2,24}$/.test(cta) ? cta : null));
     } catch (e) {
       return json(res, 500, { error: String(e.message || e) });
     }
