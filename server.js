@@ -54,6 +54,8 @@ const LOCAL_A_CHART = { PAMP: 'PAM', YPFD: 'YPF', IRSA: 'IRS' };
 const CHART_A_LOCAL = { PAM: 'PAMP', YPF: 'YPFD', IRS: 'IRSA' };
 // Sin cotización en EE.UU. (ONs y locales): no se pueden graficar acá.
 const SIN_GRAFICO = new Set(['TLCTO', 'YM39O', 'SAMI', 'COME', 'YMCIO', 'YMCJO', 'MRCAO', 'TLC1O']);
+// ...salvo estas: no se grafican, pero sí se tienne en cuenta en la cartera
+const ON_SIN_GRAFICO = new Set(['TLCTO', 'YM39O', 'YMCIO', 'YMCJO', 'TLC1O']);
 // assetClass para el fallback de Nasdaq
 const ASSET_CLASS = { SPY: 'etf', QQQ: 'etf', DIA: 'etf', IWM: 'etf' };
 for (const s of SYMBOLS) if (!ASSET_CLASS[s]) ASSET_CLASS[s] = 'stocks';
@@ -1668,8 +1670,13 @@ async function importarDeCarteraUnico({ forzar = false } = {}) {
   let cambiados = 0, agregadas = 0;
   const cambiadosLista = [];
   // mismo filtro que el resto del visor: sin ONs ni papeles que no cotizan en EE.UU.
+  // las ONs (TLCTO, YM39O...) sí entran al libro: no tienen gráfico propio, pero
+  // con el cierre diario de data912 se pueden valuar y antes faltaban US$ 2.000
+  // en la cartera. En las listas de gráficos siguen excluidas por SIN_GRAFICO.
   const charts = [...firmas.keys()].filter((c) =>
-    !SIN_GRAFICO.has(c) && /^[A-Z0-9.\-]{1,12}$/.test(c) && !SIN_GRAFICO.has(CHART_A_LOCAL[c] || c));
+    /^[A-Z0-9.\-]{1,12}$/.test(c)
+    && (!SIN_GRAFICO.has(c) || ON_SIN_GRAFICO.has(c))
+    && (!SIN_GRAFICO.has(CHART_A_LOCAL[c] || c) || ON_SIN_GRAFICO.has(c)));
   const tanda = 5;
   for (let i = 0; i < charts.length; i += tanda) {
     await Promise.all(charts.slice(i, i + tanda).map(async (chart) => {
@@ -3240,7 +3247,10 @@ const POS_TIMEOUT_MS = 30000;
    servicio de cartera las distingue con ?cuenta=. */
 const CUENTAS = [
   { id: 'iol_arg', broker: 'iol_arg', nombre: 'IOL Argentina' },
-  { id: 'iol_eeuu', broker: 'iol_eeuu', nombre: 'IOL EEUU' },
+  // ⚠️ las dos cuentas de IOL salen del mismo export: se separan con ?cuenta=,
+  // no con ?broker= (broker=iol_eeuu devolvía cero filas y la cuenta EEUU no
+  // aparecía en la portada)
+  { id: 'iol_eeuu', broker: 'iol_arg', cuenta: 'iol_eeuu', nombre: 'IOL EEUU' },
   { id: 'balanz', broker: 'balanz', nombre: 'Balanz' },
   { id: 'balanz_cera', broker: 'balanz', cuenta: 'balanz_cera', nombre: 'Balanz (ex CERA)' },
 ];
