@@ -217,6 +217,33 @@ async function fetchNasdaq(symbol, cfg) {
 }
 
 /** Tercer intento: Yahoo */
+/**
+ * Cripto: Binance. Yahoo es la única fuente que tenía para los -USD y desde
+ * diciembre nos devuelve 429 (el meta `yahoo1h:bloqueo` ya lo registraba), así
+ * que BTC quedó congelado el 20-12 y el resto de las cripto el 13-12.
+ * Binance no pide clave y trae el volumen en dólares reales (quoteAssetVolume,
+ * índice 7 del kline), no en unidades del activo.
+ */
+const CRIPTO = (symbol) => /^[A-Z0-9]+-USD$/.test(symbol);
+
+async function fetchBinance(symbol, cfg = {}) {
+  const par = symbol.replace(/-USD$/, '') + 'USDT';
+  const intervalo = cfg.binanceInterval || '1d';
+  const limite = Math.min(1000, cfg.binanceLimit || 400);
+  const url = `https://api.binance.com/api/v3/klines?symbol=${par}&interval=${intervalo}&limit=${limite}`;
+  const r = await pedir(url, { headers: { 'user-agent': UA, accept: 'application/json' } });
+  if (!r.ok) throw new Error(`binance ${r.status}`);
+  const raw = await r.json();
+  if (!Array.isArray(raw) || !raw.length) throw new Error('binance sin datos');
+  const bars = [];
+  for (const k of raw) {
+    const b = { timestamp: Number(k[0]), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +(k[7] ?? k[5]) || 0 };
+    if ([b.open, b.high, b.low, b.close].every((x) => Number.isFinite(x))) bars.push(b);
+  }
+  if (!bars.length) throw new Error('binance sin velas válidas');
+  return { bars, source: 'binance' };
+}
+
 async function fetchYahoo(symbol, cfg) {
   const url =
     `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}` +
@@ -647,6 +674,10 @@ async function traerDiario(symbol, completo) {
         [fetchNasdaq, { days: 130, assetClass: ASSET_CLASS[symbol] }, 'nasdaq'],
         [fetchYahoo, { yahooRange: '3mo', yahooInterval: '1d' }, 'yahoo'],
       ];
+  // cripto: Binance primero (Yahoo nos tiene bloqueados con 429)
+  if (CRIPTO(symbol)) {
+    intentos.unshift([fetchBinance, { binanceLimit: completo ? 1000 : 130 }, 'binance']);
+  }
   if (SOLO_YAHOO(symbol)) {
     intentos.unshift([fetchYahoo, { yahooRange: completo ? '10y' : '3mo', yahooInterval: '1d' }, 'yahoo']);
   }
@@ -671,13 +702,15 @@ const SOLO_YAHOO = (symbol) => /[=^]/.test(symbol) || /-USD$/.test(symbol);
 /** Deja la serie diaria del símbolo guardada y al día en la base propia. */
 async function asegurarDiario(symbol) {
   const { n, ultimo } = store.resumen(symbol, '1d');
-  const esperada = ruedaEsperada();
+  // cripto opera 24/7: la vela esperada es la de hoy en Nueva York, no la de
+  // la última rueda de NYSE. Si no, BTC se quedaba un día atrás.
+  const esperada = CRIPTO(symbol) ? partesNY(Date.now()).dia : ruedaEsperada();
   const ultimoDia = ultimo ? new Date(ultimo).toISOString().slice(0, 10) : null;
   // Durante la rueda la última vela diaria todavía se está formando: hay que
   // re-bajarla para que su cierre/volumen no queden congelados a mitad de sesión
   // (caso AAPL: 340.80 guardado vs 338.65 real). Fuera de rueda alcanza con tener
   // la vela esperada ya guardada.
-  const activo = enRueda() || enGraciaPostCierre();
+  const activo = CRIPTO(symbol) || enRueda() || enGraciaPostCierre();
   const formando = activo && ultimoDia === esperada;
   if (!formando && n >= 60 && ultimoDia && ultimoDia >= esperada) {
     return { source: 'base', actualizado: false };
@@ -687,7 +720,8 @@ async function asegurarDiario(symbol) {
   // (2 minutos mientras la rueda está abierta, para la vela en formación).
   const clave = `diario:${symbol}:intento`;
   const esperaDiario = (enRueda() || enGraciaPostCierre()) ? 2 * 60 * 1000 : 8 * 60 * 1000;
-  if (n > 0 && Date.now() - Number(store.getMeta(clave) || 0) < esperaDiario) {
+  const esperaCripto = 3 * 60 * 1000;
+  if (n > 0 && Date.now() - Number(store.getMeta(clave) || 0) < (CRIPTO(symbol) ? esperaCripto : esperaDiario)) {
     return { source: 'base', actualizado: false };
   }
   store.setMeta(clave, Date.now());

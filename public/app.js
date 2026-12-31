@@ -1607,7 +1607,19 @@
 
   /* ---------- selector de ticker: un solo desplegable con buscador ---------- */
   const logoUrl = (sym) => `https://companiesmarketcap.com/img/company-logos/64/${encodeURIComponent(sym)}.png`;
-  const nombreDe = (sym) => state.nombres[String(sym).toUpperCase()] || '';
+  // las cripto no vienen con nombre en /api/nombres y Yahoo devolvía la cadena
+  // "undefined": el selector mostraba "BTC-USD undefined".
+  const NOMBRE_CRIPTO = {
+    'BTC-USD': 'Bitcoin', 'ETH-USD': 'Ethereum', 'SOL-USD': 'Solana', 'XRP-USD': 'XRP',
+    'DOGE-USD': 'Dogecoin', 'ADA-USD': 'Cardano', 'BNB-USD': 'BNB', 'AVAX-USD': 'Avalanche',
+    'LINK-USD': 'Chainlink', 'LTC-USD': 'Litecoin', 'DOT-USD': 'Polkadot',
+  };
+  const nombreDe = (sym) => {
+    const k = String(sym).toUpperCase();
+    const n = state.nombres[k];
+    if (typeof n === 'string' && n.trim() && n !== 'undefined' && n !== 'null') return n;
+    return NOMBRE_CRIPTO[k] || '';
+  };
 
   /** Pinta el botón del selector: [logo] TICKER  Nombre */
   function pintarBotonTicker() {
