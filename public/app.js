@@ -5711,6 +5711,10 @@
     return { q, p };
   }
 
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'fCuenta') pintarHintCuenta();
+  });
+
   /* El formulario tiene que saber a qué CARTERA va la operación: un mismo
      broker puede tener varias (IOL Arg / EEUU, Balanz / ex CERA). */
   let CUENTAS_CTA = null;
@@ -5723,14 +5727,47 @@
     return CUENTAS_CTA;
   }
 
+  /* El broker no se elige aparte: se deduce de la cartera. Dos desplegables
+     sueltos permiten combinaciones imposibles (Balanz + IOL EEUU), que es
+     justo el error que estamos tratando de evitar. Agrupado, el broker se ve
+     sin poder contradecirlo. */
+  function etiquetaBroker(cuentas) {
+    const n = (cuentas[0] && cuentas[0].nombre) || '';
+    return n.split(' ')[0] || cuentas[0].broker;
+  }
+
   function pintarSelectCuenta(actual) {
     const sel = $('#fCuenta');
     if (!sel) return;
     const lista = CUENTAS_CTA || [];
-    const opts = lista.map((c) => `<option value="${c.id}">${c.nombre}${c.principal ? ' (principal)' : ''}</option>`);
-    if (!opts.length) opts.push('<option value="">—</option>');
-    sel.innerHTML = opts.join('');
+    let html = '';
+    if (!lista.length) {
+      html = '<option value="">—</option>';
+    } else {
+      const grupos = new Map();
+      lista.forEach((c) => {
+        const b = c.broker || c.id;
+        if (!grupos.has(b)) grupos.set(b, []);
+        grupos.get(b).push(c);
+      });
+      grupos.forEach((cs, b) => {
+        html += `<optgroup label="${etiquetaBroker(cs)}">`;
+        cs.forEach((c) => {
+          html += `<option value="${c.id}">${c.nombre}${c.principal ? ' · principal' : ''}</option>`;
+        });
+        html += '</optgroup>';
+      });
+    }
+    sel.innerHTML = html;
     sel.value = actual || (lista[0] && lista[0].id) || '';
+    pintarHintCuenta();
+  }
+
+  function pintarHintCuenta() {
+    const sel = $('#fCuenta'), hint = $('#fCuentaHint');
+    if (!sel || !hint) return;
+    const c = (CUENTAS_CTA || []).find((x) => x.id === sel.value);
+    hint.textContent = c ? `broker: ${c.broker} · moneda: ${c.moneda || 'ARS'}` : '';
   }
 
   function abrirForm(f) {

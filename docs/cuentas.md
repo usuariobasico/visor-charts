@@ -147,11 +147,59 @@ END;
 Así un script nuevo, un backfill o un INSERT a mano no pueden volver a dejar
 operaciones sin cartera.
 
+### Validación de la cartera (FK emulada)
+
+SQLite no permite agregar una FK a una tabla existente sin rehacer la tabla
+entera, así que la relación se impone con un trigger:
+
+```sql
+CREATE TRIGGER operaciones_cuenta_valida
+BEFORE INSERT ON operaciones
+FOR EACH ROW
+WHEN NEW.cuenta IS NOT NULL AND NEW.cuenta <> ''
+ AND NOT EXISTS (SELECT 1 FROM cuentas WHERE id = NEW.cuenta AND broker = NEW.broker)
+ AND EXISTS (SELECT 1 FROM cuentas WHERE broker = NEW.broker)
+BEGIN
+  SELECT RAISE(ABORT, 'cartera desconocida para ese broker: registrala primero en la tabla cuentas');
+END;
+```
+
+Comportamiento verificado:
+
+| Intento | Resultado |
+|---|---|
+| `iol_arg` + `iol_arg` | entra |
+| `balanz` + `iol_eeuu` | **aborta**: esa cartera no es de ese broker |
+| `iol_arg` + `IOL_ARG` (mayúsculas) | **aborta**: es un typo, no una cartera |
+| broker nuevo + cartera nueva (`revolut` + `revolut_eur`) | entra, para poder arrancar |
+| `cuenta` vacía | entra y el trigger anterior le pone la principal |
+
+La tercera fila es la que importa: el error se ve al escribir, no tres semanas
+después cuando falta una posición.
+
+### Formulario
+
+El desplegable del cargador de operaciones lista **solo** lo que existe en
+`cuentas`, agrupado por broker, con la principal marcada:
+
+```
+Balanz
+  Balanz · principal
+  Balanz (ex CERA)
+IOL
+  IOL Argentina · principal
+  IOL EEUU
+```
+
+No hay un desplegable de broker aparte a propósito: permitiría combinaciones
+imposibles (Balanz + IOL EEUU). El broker se deduce de la cartera y se muestra
+debajo en gris (`broker: iol_arg · moneda: ARS`).
+
 ## Deuda pendiente
 
-- `operaciones.cuenta` sigue siendo `TEXT` libre: no hay FK contra `cuentas`.
-  Un valor mal escrito (`IOL_ARG` en mayúsculas) no da error, simplemente no
-  matchea y la posición desaparece. El trigger evita los NULL, no los typos.
+- La FK está **emulada con triggers**, no declarada. Una `UPDATE` sobre
+  `operaciones.cuenta` no pasa por la validación (solo `INSERT`). El panel nunca
+  actualiza la cartera de una operación existente, pero un script podría.
 - El `brokers` de la base sigue teniendo una fila por proveedor; ya no se usa
   para agrupar carteras, pero quedó por compatibilidad.
 - El resumen gráfico (valor/rendimiento) y la tabla de posiciones tienen
