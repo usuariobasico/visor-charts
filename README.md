@@ -7,9 +7,10 @@ no drawing limits, no Node dependencies: just `node` and a SQLite file that
 creates itself.
 
 It started as a replacement for tools that charge you per line drawn. Today it
-has three parts: the **chart** (candles, indicators, drawings), a **lists board**
-that shows which way each sector is moving, and an optional **trade log** that
-draws your average cost on the chart.
+has four parts: the **chart** (candles, indicators, drawings with a real undo
+history), a **lists board** that shows which way each sector is moving, a
+**portfolio panel** that tracks several accounts at once, and an optional
+**trade log** that draws your average cost on the chart.
 
 ![Lists board](docs/portada.png)
 
@@ -32,6 +33,11 @@ draws your average cost on the chart.
   price per unit and the total amount of that trade.
 - Unlimited drawings: trend line, ray, horizontal, vertical, box, channel,
   Fibonacci. Saved per ticker and kept across restarts.
+- **Undo that undoes what you did**: moving, resizing or recolouring an existing
+  drawing is reverted, not deleted. Deleting a drawing can be undone too, and
+  redo walks the same history back.
+- **Tap to select before moving.** On a touchscreen a finger dragging the chart
+  no longer grabs a line that happens to be under it.
 - Pan and **cursor-anchored zoom**: the candle under your pointer stays where it
   is instead of sliding left. Mobile view and dark theme.
 
@@ -41,6 +47,21 @@ draws your average cost on the chart.
 - Sort by day, 5 sessions, month, market cap, **traded volume** or name.
 - Drag lists and tickers around; the order is stored on the server.
 - Crypto and futures lists included, with volume converted to dollars.
+
+**Portfolio**
+- One **broker** can hold several **accounts** (local and US side of the same
+  broker, a retired account, a second currency). The account is the unit: every
+  trade belongs to one, and the panel can show all of them together or filter
+  down to one.
+- The summary at the top shows value, contributed capital and return for the
+  chosen window; the table below weighs each holding inside the selected
+  account. Both choices are remembered between visits.
+- Sort by any column, and use **+ New account** in the trade form to create a
+  broker/account pair without touching the database.
+- A relational schema, not a text field: `operaciones.cuenta` is `NOT NULL` with
+  a foreign key to `cuentas`, and SQLite foreign keys are actually enforced
+  (`PRAGMA foreign_keys = ON`). A typo fails loudly instead of hiding holdings.
+  See [docs/cuentas.md](docs/cuentas.md) for the whole model.
 
 **Data**
 - Primary source StockAnalysis, then Nasdaq, with Yahoo Finance as fallback.

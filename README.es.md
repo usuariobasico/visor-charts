@@ -7,9 +7,10 @@ Sin cuenta, sin límites de dibujos, sin dependencias de Node: sólo `node` y un
 archivo SQLite que se crea solo.
 
 Nació como reemplazo de las herramientas que te cobran por dibujar líneas. Hoy
-tiene tres partes: el **gráfico** (velas, indicadores, dibujos), una **portada de
-listas** que muestra en qué dirección se mueve cada sector y un **libro de
-operaciones** opcional para ver tu costo promedio sobre el gráfico.
+tiene cuatro partes: el **gráfico** (velas, indicadores, dibujos con historial de
+deshacer de verdad), una **portada de listas** que muestra en qué dirección se
+mueve cada sector, un **panel de cartera** que sigue varias cuentas a la vez y un
+**libro de operaciones** opcional para ver tu costo promedio sobre el gráfico.
 
 ![Portada de listas](docs/portada.png)
 
@@ -29,10 +30,30 @@ operaciones** opcional para ver tu costo promedio sobre el gráfico.
   mouse por una marca se ve la cantidad, el precio por unidad y el monto total.
 - Dibujos ilimitados: tendencia, rayo, horizontal, vertical, caja, canal, fibo.
   Se guardan por ticker y sobreviven al reinicio.
+- **Deshacer que deshace lo que hiciste**: mover, estirar o recolorear un dibujo
+  existente se revierte, no se borra. Borrar un dibujo también se deshace, y
+  rehacer recorre la misma historia.
+- **Tocar para seleccionar antes de mover**: en pantalla táctil, arrastrar el
+  gráfico ya no agarra una línea que esté justo debajo del dedo.
 - Pan y zoom **anclado al cursor**: la vela que tenés bajo el puntero se queda
   donde está, no se escapa hacia la izquierda. Vista móvil y tema oscuro.
 
 **Portada de listas**
+**Cartera**
+- Un **broker** puede tener varias **cuentas** (la local y la de EEUU del mismo
+  broker, una cuenta que se cerró, una segunda moneda). La cuenta es la unidad:
+  cada operación pertenece a una, y el panel puede mostrarlas todas juntas o
+  filtrar por una sola.
+- El resumen de arriba muestra valor, capital aportado y rendimiento del período
+  elegido; la tabla de abajo pesa cada papel dentro de la cartera seleccionada.
+  Las dos elecciones se recuerdan entre visitas.
+- Se ordena por cualquier columna y se puede crear un broker/cartera nuevo desde
+  el formulario, sin tocar la base a mano.
+- Esquema relacional, no un campo de texto: `operaciones.cuenta` es `NOT NULL`
+  con clave foránea a `cuentas`, y las claves foráneas de SQLite se hacen
+  cumplir de verdad (`PRAGMA foreign_keys = ON`). Un error de tipeo falla en
+  voz alta en vez de esconder tenencias. Ver [docs/cuentas.md](docs/cuentas.md).
+
 - Una tarjeta por sector con la variación **mediana** de día, 5 ruedas y 1 mes,
   y una tira de papeles pintada según cuánto se movió cada uno.
 - Ordenar por día, 5 ruedas, 1 mes, capitalización, **volumen operado** o nombre.
