@@ -2600,10 +2600,21 @@ async function construirResumen(forzar = false) {
   }
 
   // cartera: peso por valor de mercado, variaciones y resultado de cada papel
+  // detalle por cuenta de cada papel: la portada puede mostrar una sola cartera
+  const detalleCuenta = (chart) => {
+    const out = {};
+    for (const [id, mapa] of ten.porCuenta || []) {
+      const x = mapa.get(chart);
+      if (x) out[id] = { cantidad: Math.round(x.cantidad * 10000) / 10000, valor_usd: r2(x.valor_usd), costo_usd: r2(x.costo_usd) };
+    }
+    return out;
+  };
+
   const filasCart = [...posis.values()].map((p) => {
     const d = porTicker.get(p.chart) || {};
     return {
       t: p.chart,
+      porCuenta: detalleCuenta(p.chart),
       nombre: d.nombre || p.local || p.chart,
       cantidad: Math.round(p.cantidad * 10000) / 10000,
       precio: d.precio ?? null,
@@ -2617,6 +2628,15 @@ async function construirResumen(forzar = false) {
     };
   });
   const totalCartera = filasCart.reduce((a, f) => a + f.valor_usd, 0);
+  // total y cantidad de papeles por cuenta, para el desplegable
+  const cuentasCart = CUENTAS.map((c) => {
+    let v = 0, n = 0;
+    for (const f of filasCart) {
+      const x = f.porCuenta[c.id];
+      if (x && x.valor_usd > 0) { v += x.valor_usd; n++; }
+    }
+    return { id: c.id, nombre: c.nombre, valor_usd: r2(v), papeles: n };
+  }).filter((c) => c.papeles > 0);
   for (const f of filasCart) f.peso = totalCartera > 0 ? r2((f.valor_usd / totalCartera) * 100) : null;
   filasCart.sort((a, b) => b.valor_usd - a.valor_usd);
 
@@ -2636,6 +2656,7 @@ async function construirResumen(forzar = false) {
       w5d: resumirVentana(filasCart, 'w5d'),
       w1m: resumirVentana(filasCart, 'w1m'),
       items: filasCart,
+      cuentas: cuentasCart,
     },
     global: {
       papelES: todos.length,
@@ -3214,7 +3235,16 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const POS_FILE = path.join(CACHE, 'posiciones.json');
 const POS_TTL_MS = 10 * 60 * 1000;
 const POS_TIMEOUT_MS = 30000;
-const BROKERS = ['iol_arg', 'balanz'];
+/* Carteras que muestra el desplegable de la portada. IOL y Balanz se piden por
+   separado: Balanz tiene dos cuentas (la principal y la que era CERA), y el
+   servicio de cartera las distingue con ?cuenta=. */
+const CUENTAS = [
+  { id: 'iol_arg', broker: 'iol_arg', nombre: 'IOL Argentina' },
+  { id: 'iol_eeuu', broker: 'iol_eeuu', nombre: 'IOL EEUU' },
+  { id: 'balanz', broker: 'balanz', nombre: 'Balanz' },
+  { id: 'balanz_cera', broker: 'balanz', cuenta: 'balanz_cera', nombre: 'Balanz (ex CERA)' },
+];
+const BROKERS = CUENTAS.map((c) => c.id);
 let posMem = null;
 let posProm = null;
 
@@ -3240,15 +3270,19 @@ function refrescarTenencias() {
     const guardadas = leerPosGuardadas();
     const brokers = {};
     const faltan = [];
-    await Promise.all(BROKERS.map(async (b) => {
-      const d = await carteraGet(`/api/posiciones?broker=${b}`, POS_TIMEOUT_MS);
+    await Promise.all(CUENTAS.map(async (c) => {
+      const q = `/api/posiciones?broker=${c.broker}` + (c.cuenta ? `&cuenta=${c.cuenta}` : '');
+      const d = await carteraGet(q, POS_TIMEOUT_MS);
       if (d && Array.isArray(d.posiciones) && d.posiciones.length) {
-        brokers[b] = d.posiciones;
+        brokers[c.id] = d.posiciones;
       } else {
-        faltan.push(b);
-        // no perder lo que ya sabíamos de esa cuenta
-        if (guardadas && guardadas.brokers && guardadas.brokers[b]) {
-          brokers[b] = guardadas.brokers[b];
+        // una cuenta vacía es un dato válido (CERA quedó en 0): no se marca como
+        // faltante, pero tampoco se pisa la foto anterior por si fue un hipo
+        if (!d) {
+          faltan.push(c.id);
+          if (guardadas && guardadas.brokers && guardadas.brokers[c.id]) brokers[c.id] = guardadas.brokers[c.id];
+        } else {
+          brokers[c.id] = [];
         }
       }
     }));
@@ -3281,21 +3315,29 @@ async function tenencias() {
     }
   }
   const porChart = new Map();
+  const porCuenta = new Map();
   for (const b of Object.keys(snap.brokers || {})) {
+    porCuenta.set(b, new Map());
     for (const p of snap.brokers[b] || []) {
       const local = String(p.ticker || '').toUpperCase();
       const c = Number(p.cantidad);
       const valor = Number(p.valor_usd);
       if (!local || !(c > 0) || !isFinite(valor) || valor <= 0) continue;
       const chart = LOCAL_A_CHART[local] || local;
-      const prev = porChart.get(chart) || { chart, local, cantidad: 0, valor_usd: 0, costo_usd: 0 };
-      prev.cantidad += c;
-      prev.valor_usd += valor;
-      prev.costo_usd += Number(p.costo_usd) || 0;
-      porChart.set(chart, prev);
+      const costo = Number(p.costo_usd) || 0;
+      for (const [destino, cant, val, cos] of [
+        [porChart, c, valor, costo],
+        [porCuenta.get(b), c, valor, costo],
+      ]) {
+        const prev = destino.get(chart) || { chart, local, cantidad: 0, valor_usd: 0, costo_usd: 0 };
+        prev.cantidad += cant;
+        prev.valor_usd += val;
+        prev.costo_usd += cos;
+        destino.set(chart, prev);
+      }
     }
   }
-  return { porChart, faltan: snap.faltan || [], actualizado: snap.t || null };
+  return { porChart, porCuenta, faltan: snap.faltan || [], actualizado: snap.t || null };
 }
 
 async function handle(req, res, url) {

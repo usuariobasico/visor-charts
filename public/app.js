@@ -4416,7 +4416,7 @@
   const inicioUI = {
     datos: null, cargando: false, modo: {},
     ordenListas: 'manual', ordenPapeles: 'manual',
-    ordenCartera: 'peso', ordenCarteraAsc: false, cartTodos: false,
+    ordenCartera: 'peso', ordenCarteraAsc: false, cartTodos: false, cartCuenta: '',
     guardando: false, pendiente: false,
   };
 
@@ -4586,6 +4586,29 @@
     });
   }
 
+  /* Desplegable de carteras: todas o una. Se arma con lo que devuelve el
+     servidor (solo las que tienen posiciones). */
+  function pintarCuentasCartera(cuentas) {
+    const sel = $('#icCuenta');
+    if (!sel) return;
+    const quiere = inicioUI.cartCuenta || '';
+    if (sel.dataset.firma !== JSON.stringify(cuentas.map((c) => [c.id, c.valor_usd]))) {
+      sel.innerHTML = '<option value="">Todas las carteras</option>' + cuentas.map((c) =>
+        `<option value="${c.id}">${c.nombre} · US$ ${num(c.valor_usd, 0)}</option>`).join('');
+      sel.dataset.firma = JSON.stringify(cuentas.map((c) => [c.id, c.valor_usd]));
+      sel.value = cuentas.some((c) => c.id === quiere) ? quiere : '';
+    }
+    if (!sel.dataset.enganchado) {
+      sel.dataset.enganchado = '1';
+      sel.addEventListener('change', () => {
+        inicioUI.cartCuenta = sel.value;
+        inicioUI.cartTodos = false;
+        try { localStorage.setItem('visor.cartCuenta', sel.value); } catch (_) {}
+        pintarCartera();
+      });
+    }
+  }
+
   function pintarCartera() {
     const cont = $('#icGrid');
     const tot = $('#icTotal');
@@ -4618,19 +4641,55 @@
         tot.title = 'Una cuenta no respondió: el total y los pesos están incompletos. Tocá actualizar.';
       }
     }
-    const items = ordenarCartera(c.items);
+    // desplegable de carteras: "todas" o una sola
+    pintarCuentasCartera(c.cuentas || []);
+    const cta = inicioUI.cartCuenta;
+    let items = c.items.map((it) => {
+      if (!cta) return it;
+      const x = it.porCuenta && it.porCuenta[cta];
+      if (!x || !(x.valor_usd > 0)) return null;
+      // con una cuenta elegida, el peso y el resultado se recalculan sobre ESA
+      // cartera: si no, el peso seguiría siendo sobre el total de todas
+      const pnl = x.valor_usd - x.costo_usd;
+      return {
+        ...it,
+        cantidad: x.cantidad,
+        valor_usd: x.valor_usd,
+        costo_usd: x.costo_usd,
+        pnl_usd: Math.round(pnl * 100) / 100,
+        pnl_pct: x.costo_usd > 0 ? Math.round((pnl / x.costo_usd) * 10000) / 100 : null,
+      };
+    }).filter(Boolean);
+    const totalCta = items.reduce((a, it) => a + it.valor_usd, 0);
+    if (cta) items = items.map((it) => ({ ...it, peso: totalCta > 0 ? Math.round((it.valor_usd / totalCta) * 10000) / 100 : null }));
+    items = ordenarCartera(items);
+    // con una cartera elegida el encabezado muestra SU total, no el de todas
+    if (cta && tot) {
+      const nom = (c.cuentas || []).find((x) => x.id === cta);
+      tot.textContent = items.length
+        ? `${plural(items.length, 'papel', 'papeles')} · ${nom ? nom.nombre + ' · ' : ''}US$ ${num(totalCta, 0)}`
+        : `Sin posiciones en ${nom ? nom.nombre : 'esa cartera'}`;
+      tot.title = 'Total de la cartera elegida en el desplegable.';
+    }
     const maxPeso = items.reduce((a, it) => Math.max(a, it.peso || 0), 1);
     // en el celular 47 filas empujan todo lo demás: se corta y se despliega
     const TOPE = 12;
     const visibles = inicioUI.cartTodos ? items : items.slice(0, TOPE);
-    const cabecera = `<div class="ic-row cab" aria-hidden="true">
-        <span class="ic-t head">Papel</span>
-        <span class="ic-peso head">Peso en cartera</span>
-        <span class="ic-v head">Día</span>
-        <span class="ic-v head">5R</span>
-        <span class="ic-v head">1M</span>
-        <span class="ic-v head">Total</span>
-        <span class="ic-val head h-val">Valor</span>
+    // los títulos son botones: tocar uno ordena por esa columna (y vuelve a
+    // tocarlo para dar vuelta el sentido)
+    const th = (k, texto, clase) => {
+      const on = inicioUI.ordenCartera === k;
+      const flecha = on ? `<span class="fl">${inicioUI.ordenCarteraAsc ? '▲' : '▼'}</span>` : '';
+      return `<span class="${clase} head"><button type="button" class="ic-sort${on ? ' on' : ''}" data-k="${k}">${texto}${flecha}</button></span>`;
+    };
+    const cabecera = `<div class="ic-row cab">
+        ${th('nombre', 'Papel', 'ic-t')}
+        ${th('peso', 'Peso en cartera', 'ic-peso')}
+        ${th('dia', 'Día', 'ic-v')}
+        ${th('w5d', '5R', 'ic-v')}
+        ${th('w1m', '1M', 'ic-v')}
+        ${th('pnl_pct', 'Total', 'ic-v')}
+        ${th('valor_usd', 'Valor', 'ic-val h-val')}
       </div>`;
     cont.innerHTML = cabecera + visibles.map((it) => {
       const ancho = Math.max(2, Math.min(100, ((it.peso || 0) / maxPeso) * 100));
@@ -4650,6 +4709,17 @@
     }).join('') + (items.length > TOPE
       ? `<button type="button" id="icVerMas" class="ini-ref">${inicioUI.cartTodos ? 'ver menos' : `ver los ${items.length - TOPE} restantes`}</button>`
       : '');
+
+    cont.querySelectorAll('button.ic-sort').forEach((b) => {
+      b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const k = b.dataset.k;
+        if (inicioUI.ordenCartera === k) inicioUI.ordenCarteraAsc = !inicioUI.ordenCarteraAsc;
+        else { inicioUI.ordenCartera = k; inicioUI.ordenCarteraAsc = (k === 'nombre'); }
+        try { localStorage.setItem('visor.ordenCartera', JSON.stringify([inicioUI.ordenCartera, inicioUI.ordenCarteraAsc])); } catch (_) {}
+        pintarCartera();
+      });
+    });
 
     const mas = $('#icVerMas');
     if (mas) mas.addEventListener('click', () => {
@@ -5274,6 +5344,9 @@
           inicioUI.ordenCarteraAsc = !!asc;
         }
       }
+      // la cartera elegida se recuerda entre visitas
+      const cc = localStorage.getItem('visor.cartCuenta');
+      if (cc) inicioUI.cartCuenta = cc;
     } catch (_) {}
 
     const clickChip = (e) => {
