@@ -1646,6 +1646,11 @@ function normalizarEntrada(datos, base = {}) {
 
   out.moneda = String(datos.moneda || 'USD').toUpperCase().slice(0, 4);
   out.broker = String(datos.broker || '').slice(0, 24) || null;
+  // la cuenta es la cartera (iol_arg, iol_eeuu, balanz_cera...). Sin esto la
+  // operación manual caía en "la principal" y se mezclaba con otra cartera.
+  const cuenta = String(datos.cuenta ?? base.cuenta ?? '').trim().slice(0, 24) || null;
+  out.cuenta = cuenta;
+  if (cuenta && !out.broker) out.broker = cuenta;
   return out;
 }
 
@@ -2636,7 +2641,7 @@ async function construirResumen(forzar = false) {
   });
   const totalCartera = filasCart.reduce((a, f) => a + f.valor_usd, 0);
   // total y cantidad de papeles por cuenta, para el desplegable
-  const cuentasCart = CUENTAS.map((c) => {
+  const cuentasCart = (await cuentasDisponibles()).map((c) => {
     let v = 0, n = 0;
     for (const f of filasCart) {
       const x = f.porCuenta[c.id];
@@ -3057,7 +3062,8 @@ async function serieCartera(cuenta) {
   // cuentas que aparecen en el libro, para el desplegable de la portada.
   // `cuenta` es la cartera real del broker (IOL tiene dos: la local y la de
   // EE.UU.); `broker` queda como respaldo en las operaciones viejas.
-  const NOMBRES = { iol_arg: 'IOL Argentina', iol_eeuu: 'IOL EEUU', balanz: 'Balanz' };
+  // nombres que publica el servicio; si falta alguno, el id tal cual
+  const NOMBRES = new Proxy(NOMBRES_CTA, { get: (o, k) => o[k] || (typeof k === 'string' ? k : undefined) });
   const cuentas = [];
   for (const o of leerLibro().ops) {
     const id = o.cuenta || o.broker;
@@ -3245,7 +3251,8 @@ const POS_TIMEOUT_MS = 30000;
 /* Carteras que muestra el desplegable de la portada. IOL y Balanz se piden por
    separado: Balanz tiene dos cuentas (la principal y la que era CERA), y el
    servicio de cartera las distingue con ?cuenta=. */
-const CUENTAS = [
+// fallback si el servicio de cartera no contesta: las cuatro de siempre
+const CUENTAS_DEFECTO = [
   { id: 'iol_arg', broker: 'iol_arg', nombre: 'IOL Argentina' },
   // ⚠️ las dos cuentas de IOL salen del mismo export: se separan con ?cuenta=,
   // no con ?broker= (broker=iol_eeuu devolvía cero filas y la cuenta EEUU no
@@ -3254,7 +3261,31 @@ const CUENTAS = [
   { id: 'balanz', broker: 'balanz', nombre: 'Balanz' },
   { id: 'balanz_cera', broker: 'balanz', cuenta: 'balanz_cera', nombre: 'Balanz (ex CERA)' },
 ];
-const BROKERS = CUENTAS.map((c) => c.id);
+/* Las carteras NO se hardcodean: se le preguntan al servicio de cartera
+   (/api/cuentas), que las deriva de la base. Cualquier usuario del repo ve las
+   suyas sin tocar código. Lo de arriba queda solo como respaldo. */
+let cuentasCache = { t: 0, lista: null };
+const NOMBRES_CTA = {};
+async function cuentasDisponibles() {
+  if (cuentasCache.lista && Date.now() - cuentasCache.t < 10 * 60 * 1000) return cuentasCache.lista;
+  try {
+    const d = await carteraGet('/api/cuentas', 8000);
+    const lista = ((d && d.cuentas) || []).map((c) => ({
+      id: c.id,
+      broker: c.broker || c.id,
+      cuenta: c.id,                       // siempre se filtra por cuenta
+      nombre: c.nombre || c.id,
+      principal: !!c.principal,
+    }));
+    if (lista.length) {
+      for (const c of lista) NOMBRES_CTA[c.id] = c.nombre;
+      cuentasCache = { t: Date.now(), lista };
+      return lista;
+    }
+  } catch (_) { /* servicio caído: se usa el respaldo */ }
+  for (const c of CUENTAS_DEFECTO) NOMBRES_CTA[c.id] = c.nombre;
+  return CUENTAS_DEFECTO;
+}
 let posMem = null;
 let posProm = null;
 
@@ -3280,7 +3311,8 @@ function refrescarTenencias() {
     const guardadas = leerPosGuardadas();
     const brokers = {};
     const faltan = [];
-    await Promise.all(CUENTAS.map(async (c) => {
+    const cuentas = await cuentasDisponibles();
+    await Promise.all(cuentas.map(async (c) => {
       const q = `/api/posiciones?broker=${c.broker}` + (c.cuenta ? `&cuenta=${c.cuenta}` : '');
       const d = await carteraGet(q, POS_TIMEOUT_MS);
       if (d && Array.isArray(d.posiciones) && d.posiciones.length) {
@@ -3538,6 +3570,12 @@ async function handle(req, res, url) {
   }
 
   /* ---------- operaciones: alta, edición, baja ---------- */
+  // carteras del servicio de cartera, para el desplegable del formulario
+  if (p === '/api/cuentas') {
+    try { return json(res, 200, { cuentas: await cuentasDisponibles() }); }
+    catch (e) { return json(res, 502, { error: String(e.message || e), cuentas: [] }); }
+  }
+
   if (p === '/api/ops' && req.method === 'POST') {
     try {
       const datos = JSON.parse(await readBody(req));

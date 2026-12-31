@@ -5711,8 +5711,32 @@
     return { q, p };
   }
 
+  /* El formulario tiene que saber a qué CARTERA va la operación: un mismo
+     broker puede tener varias (IOL Arg / EEUU, Balanz / ex CERA). */
+  let CUENTAS_CTA = null;
+  async function cuentasParaForm() {
+    if (CUENTAS_CTA) return CUENTAS_CTA;
+    try {
+      const d = await apiJson('/api/cuentas');
+      CUENTAS_CTA = (d && d.cuentas) || [];
+    } catch (_) { CUENTAS_CTA = []; }
+    return CUENTAS_CTA;
+  }
+
+  function pintarSelectCuenta(actual) {
+    const sel = $('#fCuenta');
+    if (!sel) return;
+    const lista = CUENTAS_CTA || [];
+    const opts = lista.map((c) => `<option value="${c.id}">${c.nombre}${c.principal ? ' (principal)' : ''}</option>`);
+    if (!opts.length) opts.push('<option value="">—</option>');
+    sel.innerHTML = opts.join('');
+    sel.value = actual || (lista[0] && lista[0].id) || '';
+  }
+
   function abrirForm(f) {
     opsUI.editando = f || null;
+    pintarSelectCuenta(f && f.cuenta);
+    cuentasParaForm().then(() => pintarSelectCuenta(f && f.cuenta));
     $('#opsFormTit').textContent = f ? 'Editar operación' : 'Nueva operación';
     $('#fTicker').value = f ? f.ticker : (opsUI.filtro || state.symbol || '');
     $('#fFecha').value = f ? f.fecha : new Date().toISOString().slice(0, 10);
@@ -5750,6 +5774,7 @@
       tipo: $('#fTipo').value,
       cantidad: Number($('#fCantidad').value),
       precio_usd: Number($('#fPrecio').value),
+      cuenta: ($('#fCuenta') && $('#fCuenta').value) || undefined,
     };
     try {
       if (opsUI.editando) {
