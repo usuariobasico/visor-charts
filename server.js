@@ -2817,7 +2817,17 @@ function serieCartera(cuenta) {
     for (const [t, q] of cant) {
       if (!(q > 0)) continue;
       const p = ultimo.get(t);
-      if (Number.isFinite(p) && p > 0) valor += q * p;
+      if (Number.isFinite(p) && p > 0) {
+        valor += q * p;
+      } else {
+        // 🚨 Sin serie no hay precio: el papel NO puede valer cero. Antes se
+        // ignoraba, pero su venta sí descontaba de `aportes` → cada venta de un
+        // bono sin velas (GD35, BYMA, AL30, PNXCO…) inventaba "ganancia" por el
+        // monto entero de la venta. Eso inflaba el último año a +59% cuando el
+        // resultado real era +1%. Se valúa a costo: no aporta resultado, y al
+        // venderse sólo registra la diferencia contra lo que costó.
+        valor += costo.get(t) || 0;
+      }
     }
     // los dividendos cobrados entran como ingreso en su fecha: sin esto, el día
     // ex-dividendo el papel vale menos y la curva muestra una pérdida que no fue
