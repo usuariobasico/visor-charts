@@ -12,6 +12,7 @@
     redo: [],           // dibujos borrados con deshacer, listos para rehacer
     selectedId: null,
     lastSaved: null,
+    drawingsReady: false,   // ¿ya se leyeron los dibujos de este ticker?
     saveTimer: null,
     // Imán: 'normal' (libre) | 'weak_magnet' (pega dentro de 8 px) | 'strong_magnet' (pega siempre)
     mostrarOps: (() => {
@@ -1071,6 +1072,10 @@
 
   async function saveNow() {
     if (!chart) return;
+    // ⚠️ si todavía no se leyeron los dibujos de este ticker, guardar vacío los
+    // borraba en el servidor (era el bug de los 3 dibujos de BTC que se
+    // perdieron: el guardado salía antes de que terminara la lectura).
+    if (!state.drawingsReady) return;
     salvagePending();
     const overlays = serializeOverlays();
     const json = JSON.stringify(overlays);
@@ -1095,6 +1100,7 @@
   }
 
   async function loadDrawings() {
+    state.drawingsReady = false;
     const data = await api.drawings(state.symbol);
     const list = (data && data.overlays) || [];
     for (const ov of list) {
@@ -1109,6 +1115,7 @@
       });
     }
     state.lastSaved = JSON.stringify(serializeOverlays());
+    state.drawingsReady = true;
     setStatusDibujos(list.length ? `${plural(list.length, 'dibujo', 'dibujos')} guardados` : '');
     if (state.iman !== 'normal') aplicarIman();
   }
