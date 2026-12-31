@@ -816,11 +816,43 @@
   /* ---------- overlays ---------- */
   function overlayHandlers() {
     return {
-      onDrawEnd: () => queueSave(),
-      onPressedMoveEnd: () => queueSave(),
+      onDrawStart: () => { state.dibujando = true; },
+      onDrawEnd: (e) => {
+        state.dibujando = false;
+        const ov = e && e.overlay;
+        if (ov && ov.id) registrar('crear', { id: ov.id });
+        queueSave();
+      },
+      // Arrastrar un dibujo o uno de sus puntos: se guarda cómo estaba antes y
+      // cómo quedó después, para poder deshacer ESE cambio y no el dibujo entero.
+      onPressedMoveStart: (e) => {
+        const id = (e && e.overlay && e.overlay.id) || state.selectedId;
+        if (!id) return;
+        const antes = specDeOverlay(id);
+        if (antes) state.movPendiente = { id, antes };
+      },
+      onPressedMoveEnd: (e) => {
+        const id = (e && e.overlay && e.overlay.id) || (state.movPendiente && state.movPendiente.id);
+        const pend = state.movPendiente;
+        state.movPendiente = null;
+        if (!id || !pend || pend.id !== id) { queueSave(); return; }
+        const despues = specDeOverlay(id);
+        if (despues && JSON.stringify(despues) !== JSON.stringify(pend.antes)) {
+          registrar('mover', { id, antes: pend.antes, despues });
+        }
+        queueSave();
+      },
       onRemoved: (e) => {
         const id = e && e.overlay && e.overlay.id;
         if (id) {
+          // el borrado lo registra quien lo pide (ver borrarDibujo); acá solo
+          // se anota si viene del usuario apretando Supr/la papelera
+          if (!state.historialAplicando) {
+            const spec = state.specBorrado || (state.specs && state.specs[id]) || null;
+            registrar('borrar', { id, spec });
+            state.specBorrado = null;
+          }
+          if (state.specs) delete state.specs[id];
           state.order = state.order.filter((x) => x !== id);
           if (state.selectedId === id) state.selectedId = null;
         }
@@ -966,9 +998,22 @@
   // casi imperceptible; con 18 se siente sin llegar a arrastrar siempre.
   function sensIman(modo) { return modo === 'weak_magnet' ? 18 : 8; }
 
+  /* Último estado conocido de cada dibujo, por id. El borrado avisa DESPUÉS de
+     borrar, así que sin esto no hay forma de saber cómo era el dibujo y no se
+     podría deshacer. Se refresca en cada guardado (todas las acciones pasan
+     por queueSave). */
+  function cachearSpecs() {
+    state.specs = state.specs || {};
+    for (const id of state.order) {
+      const sp = specDeOverlay(id);
+      if (sp) state.specs[id] = sp;
+    }
+  }
+
   function createDrawing(name, preset) {
     if (!chart) return null;
-    if (!rehaciendo) state.redo.length = 0;   // dibujo nuevo = se pierde el rehacer
+    // un dibujo nuevo corta el rehacer; recrear desde el historial no
+    if (!rehaciendo && !state.historialAplicando) HIST.deshechos.length = 0;
     salvagePending();
     const opts = Object.assign({ name, lock: false, visible: true }, overlayHandlers(), preset || {});
     if (!opts.mode) opts.mode = state.iman;   // el imán vale para lo que se dibuja ahora
@@ -1059,6 +1104,8 @@
 
   function applyEditor(patch) {
     if (!editorId) return;
+    // el cambio de color/grosor también es una modificación que se deshace
+    const antesColor = specDeOverlay(editorId);
     const key = editorEl.dataset.kind === 'rect' ? 'rect' : 'line';
     const actual = currentStyleOf(editorId);
     const nuevo = Object.assign({}, actual, patch);
@@ -1074,6 +1121,10 @@
       return;
     }
     paintEditor(nuevo);
+    const despues = specDeOverlay(editorId);
+    if (antesColor && despues && JSON.stringify(despues) !== JSON.stringify(antesColor)) {
+      registrar('mover', { id: editorId, antes: antesColor, despues });
+    }
     queueSave();
   }
 
@@ -1089,6 +1140,7 @@
     // perdieron: el guardado salía antes de que terminara la lectura).
     if (!state.drawingsReady) return;
     salvagePending();
+    cachearSpecs();
     const overlays = serializeOverlays();
     const json = JSON.stringify(overlays);
     if (json === state.lastSaved) return;
@@ -1123,17 +1175,27 @@
     state.drawingsReady = false;
     const data = await api.drawings(state.symbol);
     const list = (data && data.overlays) || [];
-    for (const ov of list) {
-      if (!ov || !ov.name || !Array.isArray(ov.points) || ov.points.length === 0) continue;
-      createDrawing(ov.name, {
-        points: ov.points,
-        styles: ov.styles || undefined,
-        lock: !!ov.lock,
-        visible: ov.visible !== false,
-        zLevel: ov.zLevel,
-        mode: ov.mode,
-      });
+    // lo que se recrea al abrir el ticker no es una acción del usuario: no va
+    // al historial (si no, deshacer borraría dibujos que recién aparecen)
+    state.historialAplicando = true;
+    try {
+      for (const ov of list) {
+        if (!ov || !ov.name || !Array.isArray(ov.points) || ov.points.length === 0) continue;
+        createDrawing(ov.name, {
+          points: ov.points,
+          styles: ov.styles || undefined,
+          lock: !!ov.lock,
+          visible: ov.visible !== false,
+          zLevel: ov.zLevel,
+          mode: ov.mode,
+        });
+      }
+    } finally {
+      state.historialAplicando = false;
     }
+    HIST.hechos.length = 0;
+    HIST.deshechos.length = 0;
+    actualizarHistorial();
     state.drawingsStamp = (data && data.updatedAt) || null;
     state.lastSaved = JSON.stringify(serializeOverlays());
     state.drawingsReady = true;
@@ -1571,7 +1633,9 @@
       history.replaceState(null, '', u);
     } catch (_) {}
     clearOverlays();
-    state.redo.length = 0;
+    HIST.hechos.length = 0;
+    HIST.deshechos.length = 0;
+    actualizarHistorial();
     hidratarCache(symbol);
     state.cclMap = null; state.cclOps = []; state.cclInfo = null; state.cclLive = null;
     cargarPrecalc(symbol);   // costo y fechas ya calculados: se pintan sin esperar velas
@@ -2220,7 +2284,7 @@
       const escribiendo = /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
       const cmd = e.ctrlKey || e.metaKey;
       if (cmd && !escribiendo && (e.key === 'z' || e.key === 'Z')) {
-        if (state.redo.length && (e.shiftKey || e.key === 'Z')) { e.preventDefault(); rehacer(); }
+        if (HIST.deshechos.length && (e.shiftKey || e.key === 'Z')) { e.preventDefault(); rehacer(); }
         else if (!e.shiftKey) { e.preventDefault(); deshacer(); }
       } else if (cmd && !escribiendo && (e.key === 'y' || e.key === 'Y')) {
         e.preventDefault(); rehacer();
@@ -2899,28 +2963,111 @@
     };
   }
 
+  /* ---------- historial de acciones ----------
+     Antes: deshacer sacaba el ÚLTIMO dibujo creado y rehacer lo volvía a
+     poner. Si movías o estirabas un dibujo existente no había forma de
+     volver atrás. Ahora cada acción es una entrada:
+
+       crear   {id}                    nació un dibujo
+       borrar  {id, spec}              se eliminó (spec = cómo era)
+       mover   {id, antes, despues}     cambió de lugar, forma, color o bloqueo
+
+     Deshacer aplica el inverso y pasa la entrada a la pila de rehacer. */
+  const HIST = { hechos: [], deshechos: [] };
+
+  function registrar(tipo, datos) {
+    if (state.historialAplicando) return;
+    HIST.hechos.push(Object.assign({ tipo }, datos));
+    // 100 es más que suficiente para una sesión de dibujo y no crece sin fin
+    if (HIST.hechos.length > 100) HIST.hechos.shift();
+    HIST.deshechos.length = 0;
+    actualizarHistorial();
+  }
+
   function actualizarHistorial() {
     const u = $('#undo'), r = $('#redo');
-    if (u) u.disabled = state.order.length === 0;
-    if (r) r.disabled = state.redo.length === 0;
+    if (u) u.disabled = HIST.hechos.length === 0;
+    if (r) r.disabled = HIST.deshechos.length === 0;
+  }
+
+  // Reemplaza el contenido de un dibujo existente sin cambiarle el id.
+  function aplicarSpec(id, spec) {
+    if (!spec) return false;
+    let ov = null;
+    try { ov = chart.getOverlayById(id); } catch (_) { ov = null; }
+    if (!ov) return false;   // ya no existe: lo resuelve el que llama
+    try {
+      chart.overrideOverlay({
+        id,
+        points: spec.points,
+        styles: spec.styles || {},
+        lock: !!spec.lock,
+        visible: spec.visible !== false,
+      });
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function recrearDibujo(spec) {
+    if (!spec) return null;
+    let nuevo = null;
+    state.historialAplicando = true;
+    try { nuevo = createDrawing(spec.name, spec); } finally { state.historialAplicando = false; }
+    return nuevo;
+  }
+
+  function quitarDibujo(id) {
+    state.specBorrado = specDeOverlay(id);
+    state.historialAplicando = true;
+    try { chart.removeOverlay(id); } catch (_) {}
+    state.historialAplicando = false;
+    state.specBorrado = null;
+    state.order = state.order.filter((x) => x !== id);
+    if (state.selectedId === id) state.selectedId = null;
   }
 
   function deshacer() {
-    const id = state.order[state.order.length - 1];
-    if (!id) return false;
-    const spec = specDeOverlay(id);
-    chart.removeOverlay(id);
-    if (spec) state.redo.push(spec);
+    const e = HIST.hechos.pop();
+    if (!e) return false;
+    state.historialAplicando = true;
+    try {
+      if (e.tipo === 'crear') {
+        const spec = specDeOverlay(e.id);
+        quitarDibujo(e.id);
+        HIST.deshechos.push({ tipo: 'crear', id: e.id, spec });
+      } else if (e.tipo === 'borrar') {
+        const nuevo = recrearDibujo(e.spec);
+        HIST.deshechos.push({ tipo: 'borrar', id: nuevo || e.id, spec: e.spec });
+      } else if (e.tipo === 'mover') {
+        if (aplicarSpec(e.id, e.antes)) {
+          HIST.deshechos.push(e);
+        } else {   // el dibujo ya no está: se deshace como creación
+          const nuevo = recrearDibujo(e.antes);
+          HIST.deshechos.push({ tipo: 'borrar', id: nuevo, spec: e.antes });
+        }
+      }
+    } finally { state.historialAplicando = false; }
+    if (state.selectedId) { try { openEditor(state.selectedId); } catch (_) {} }
     actualizarHistorial();
     queueSave();
-    return !!spec;
+    return true;
   }
 
   function rehacer() {
-    const spec = state.redo.pop();
-    if (!spec) return false;
-    rehaciendo = true;
-    try { createDrawing(spec.name, spec); } finally { rehaciendo = false; }
+    const e = HIST.deshechos.pop();
+    if (!e) return false;
+    state.historialAplicando = true;
+    try {
+      if (e.tipo === 'crear') {
+        const nuevo = recrearDibujo(e.spec);
+        HIST.hechos.push({ tipo: 'crear', id: nuevo, spec: e.spec });
+      } else if (e.tipo === 'borrar') {
+        quitarDibujo(e.id);
+        HIST.hechos.push(e);
+      } else if (e.tipo === 'mover') {
+        if (aplicarSpec(e.id, e.despues)) HIST.hechos.push(e);
+      }
+    } finally { state.historialAplicando = false; }
     actualizarHistorial();
     queueSave();
     return true;
@@ -3158,7 +3305,8 @@
       if (!state.order.length) return;
       if (!confirm(`¿Borrar los ${state.order.length} dibujos de ${state.symbol}?`)) return;
       clearOverlays();
-      state.redo.length = 0;
+      HIST.hechos.length = 0;
+      HIST.deshechos.length = 0;
       actualizarHistorial();
       queueSave();
     });
@@ -3285,6 +3433,7 @@
       if (e.key === 'Delete' || e.key === 'Backspace') {
         if (state.selectedId) {
           e.preventDefault();
+          state.specBorrado = specDeOverlay(state.selectedId);
           chart.removeOverlay(state.selectedId);
           queueSave();
         }
