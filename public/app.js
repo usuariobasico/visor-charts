@@ -4758,6 +4758,11 @@
        resultado = valor − aportes  (realizado + no realizado)
        rueda     = resultado(hoy) − resultado(ayer)
      Por eso comprar o vender NO se ve como ganancia en las barras. */
+  // OJO con el orden: esto se evalúa al cargar el archivo. Estaba DESPUÉS del
+  // try que lo usaba, así que el `const` todavía no existía (TDZ) y el catch
+  // silencioso se comía el error: por eso el panel abría siempre en "todas las
+  // cuentas" y "desde el principio" aunque hubiera algo guardado.
+  const RANGOS_RES = { '1M': 31, '6M': 183, '1A': 366, '3A': 1096, 'MAX': 0 };
   const RES = {
     datos: null, cargando: false, cuenta: '', rango: 'MAX', listo: false, hit: new WeakMap(),
   };
@@ -4766,7 +4771,6 @@
     if (guardado && RANGOS_RES[guardado] != null) RES.rango = guardado;
     RES.cuenta = localStorage.getItem('visor.cuentaRes') || '';
   } catch (_) {}
-  const RANGOS_RES = { '1M': 31, '6M': 183, '1A': 366, '3A': 1096, 'MAX': 0 };
 
   async function cargarResumen() {
     if (RES.cargando) return;
@@ -4791,7 +4795,7 @@
     if (!sel) return;
     // si la cuenta recordada ya no existe, se vuelve a "todas" en vez de quedar
     // pidiendo una cartera fantasma
-    if (RES.cuenta && !(cuentas || []).some((c) => c.id === RES.cuenta)) {
+    if (RES.cuenta && (cuentas || []).length && !(cuentas || []).some((c) => c.id === RES.cuenta)) {
       RES.cuenta = '';
       try { localStorage.removeItem('visor.cuentaRes'); } catch (_) {}
     }
