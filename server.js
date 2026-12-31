@@ -3754,7 +3754,10 @@ async function handle(req, res, url) {
           const prevRaw = await fsp.readFile(file, 'utf8');
           const prev = JSON.parse(prevRaw);
           const base = Number(parsed.base);
-          if (Number.isFinite(base) && Number(prev.updatedAt) > base) {
+          const prevStamp = Number(prev.updatedAt) || 0;
+          // sin `base` el cliente no sabe qué versión tiene (pestaña abierta
+          // antes de que existieran los dibujos): tampoco se le permite pisar
+          if (prevStamp > 0 && (!Number.isFinite(base) || prevStamp > base)) {
             return json(res, 409, { error: 'otro dispositivo guardó después', updatedAt: prev.updatedAt });
           }
         } catch (_) { /* archivo nuevo: no hay con qué comparar */ }
