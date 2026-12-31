@@ -943,7 +943,7 @@ html.arranque-inicio body::after {
 .ic-total { font-size: 12px; color: #7d8fa8; }
 .ic-grid { display: flex; flex-direction: column; gap: 1px; margin: 4px 0 6px; }
 .ic-row {
-  display: grid; grid-template-columns: 74px 1fr 56px 56px 56px 72px;
+  display: grid; grid-template-columns: 74px 1fr 52px 52px 52px 56px 68px;
   align-items: center; gap: 8px;
   padding: 6px 4px; border: 0; border-radius: 6px;
   background: none; color: #c9d1d9; text-align: left;
@@ -959,7 +959,7 @@ html.arranque-inicio body::after {
 .ic-val { font-size: 11px; text-align: right; color: #7d8fa8; }
 .ic-row .head { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: #63717f; }
 @media (max-width: 720px) {
-  .ic-row { grid-template-columns: 58px 1fr 48px 48px 48px; gap: 6px; }
+  .ic-row { grid-template-columns: 54px 1fr 42px 42px 42px 46px; gap: 5px; }
   .ic-val { display: none; }
   .ic-row .head.h-val { display: none; }
 }

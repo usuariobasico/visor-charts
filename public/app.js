@@ -4600,6 +4600,7 @@
         <span class="ic-v head">Día</span>
         <span class="ic-v head">5R</span>
         <span class="ic-v head">1M</span>
+        <span class="ic-v head">Total</span>
         <span class="ic-val head h-val">Valor</span>
       </div>`;
     cont.innerHTML = cabecera + visibles.map((it) => {
@@ -4614,6 +4615,7 @@
         <span class="ic-v ${clasePct(it.dia)}">${pctFmt(it.dia)}</span>
         <span class="ic-v ${clasePct(it.w5d)}">${pctFmt(it.w5d)}</span>
         <span class="ic-v ${clasePct(it.w1m)}">${pctFmt(it.w1m)}</span>
+        <span class="ic-v ${clasePct(it.pnl_pct)}" title="Desde la compra: US$ ${num(it.pnl_usd, 0)}">${pctFmt(it.pnl_pct)}</span>
         <span class="ic-val">US$ ${num(it.valor_usd, 0)}</span>
       </button>`;
     }).join('') + (items.length > TOPE
