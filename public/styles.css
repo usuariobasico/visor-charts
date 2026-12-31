@@ -1179,3 +1179,5 @@ html.arranque-inicio body::after {
 }
 
 .ir-ajuste { color: var(--muted) !important; font-weight: 500 !important; }
+
+.ir-fila[hidden] { display: none !important; }

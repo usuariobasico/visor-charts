@@ -2647,12 +2647,38 @@ function dividendosCobrados() {
 
 /* Una cuenta o todas: el libro guarda el broker de cada operación, así que la
    misma cuenta sirve para mostrar IOL, Balanz o las dos juntas. */
+/* Ventas sin compra en el libro: el broker no devuelve toda la historia (GGAL,
+   IBM, GOOGL, GLOB, VIST, IRS), así que aparecen ventas de papeles que el libro
+   no registró haber comprado. Sin costo, esa venta se ve como ganancia pura y
+   el desglose no cierra. Se les empareja una compra neutra al mismo precio y
+   fecha: aportes no cambia (compra = venta) y la ganancia de esas unidades queda
+   en cero, que es lo máximo que se puede afirmar sin el dato real. */
+function opsSinHuecos(ops) {
+  const tenencia = new Map();
+  const salida = [];
+  for (const o of ops) {
+    const q = tenencia.get(o.chart) || 0;
+    if (o.tipo === 'venta' && o.acc > q + 1e-9) {
+      const falta = o.acc - q;
+      salida.push({ ...o, tipo: 'compra', acc: falta, sintetica: true });
+      tenencia.set(o.chart, 0);
+      salida.push(o);
+      tenencia.set(o.chart, -falta);   // sigue debiendo nada: ya se cubrió
+      tenencia.set(o.chart, 0);
+      continue;
+    }
+    tenencia.set(o.chart, q + (o.tipo === 'venta' ? -o.acc : o.acc));
+    salida.push(o);
+  }
+  return salida;
+}
+
 function serieCartera(cuenta) {
   const clave = cuenta || 'todas';
   const cache = serieCache.get(clave);
   if (cache && Date.now() - cache.t < SERIE_TTL_MS) return cache.datos;
 
-  const ops = leerLibro().ops
+  let ops = leerLibro().ops
     .filter((o) => !cuenta || (o.cuenta || o.broker) === cuenta)
     .filter((o) => o && /^\d{4}-\d{2}-\d{2}$/.test(o.fecha || '') && Number(o.cantidad) > 0)
     .map((o) => ({
@@ -2665,7 +2691,14 @@ function serieCartera(cuenta) {
       acc: Number(o.cantidad) * factorUnidad(o),
       precio: Number(o.precio_usd) || 0,
     }))
-    .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+    // dentro del mismo día, las compras van antes que las ventas: hay días que
+    // el libro trae la venta primero (GGAL 2026-12-03: compró 260 y vendió 294)
+    // y así el costo queda cojo y esa venta parece no tener respaldo
+    .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1
+                     : (a.tipo === 'venta' ? 1 : 0) - (b.tipo === 'venta' ? 1 : 0)));
+
+  // se trabaja sobre la lista sin huecos: las ventas huérfanas primero
+  ops = opsSinHuecos(ops);
 
   const vacio = {
     puntos: [], sin_serie: [], desde: null, hasta: null,

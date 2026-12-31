@@ -4823,7 +4823,7 @@
     const dNoRe = (ult.nr || 0) - (primero.nr || 0);
     // lo que no cierra contra la ganancia del período: ventas cuyo costo no está
     // en el libro (compras que el broker no devuelve). Se muestra, no se esconde
-    const dAj = dTotal - dRe - dNoRe - dDiv;
+    const dAj = Math.round(dTotal) - Math.round(dRe) - Math.round(dNoRe) - Math.round(dDiv);
     const pctPeriodo = (ult.a || 0) > 500 ? (dTotal / ult.a) * 100 : null;
     const NOMBRE = { '1M': 'último mes', '6M': 'últimos 6 meses', '1A': 'último año', '3A': 'últimos 3 años', MAX: 'desde el principio' };
 
