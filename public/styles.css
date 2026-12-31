@@ -963,7 +963,8 @@ html.arranque-inicio body::after {
   .ic-val { display: none; }
   .ic-row .head.h-val { display: none; }
 }
-.ini-btn { padding: 0 8px; }
+/* misma altura que el selector de ticker: sin esto quedaba aplastado */
+.ini-btn { padding: 5px 8px; line-height: 0; height: 28.8px; }
 .inicio {
   position: fixed; inset: 0; z-index: 60;
   background: #0d1117; color: #c9d1d9;

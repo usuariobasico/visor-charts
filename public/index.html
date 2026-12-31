@@ -16,11 +16,11 @@
     }
   } catch (_) {}
 </script>
-<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="styles.css?v=20261230-hdr" />
 </head>
 <body>
   <header class="topbar">
-    <button class="tool ini-btn" id="btnInicio" title="Inicio · todas las listas de un vistazo" aria-label="Inicio"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></button>
+    <button class="tool ini-btn" id="btnInicio" title="Panel de control · cartera y listas de un vistazo" aria-label="Panel de control"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></button>
     <div class="picker" id="picker">
       <button class="picker-btn" id="pickerBtn" aria-haspopup="listbox" aria-expanded="false" title="Buscar un ticker">
         <img class="pk-logo" id="pickerLogo" alt="" hidden />
@@ -128,7 +128,7 @@
   </div>
 
     <!-- a la derecha: nombre de la app, versión y logo -->
-    <div class="brand"><span class="brand-name">Visor</span><span class="brand-ver" title="Versión del visor">v1.8.0</span><span class="brand-ico">📈</span></div>
+    <div class="brand"><span class="brand-name">Visor</span><span class="brand-ver" title="Versión del visor">v1.8.1</span><span class="brand-ico">📈</span></div>
   </header>
 
   <div id="chartwrap" class="chartwrap">
@@ -141,8 +141,8 @@
   <section id="inicio" class="inicio" hidden>
     <div class="ini-head">
       <div class="ini-title">
-        <h1>Listas</h1>
-        <p id="iniSub">Variación mediana de cada lista · día, 5 ruedas y 1 mes</p>
+        <h1>Panel de control</h1>
+        <p id="iniSub">Tu cartera y la variación de cada lista · día, 5 ruedas y 1 mes</p>
       </div>
       <div class="ini-ctrl">
         <button id="iniCerrar" class="ini-x" title="Volver al gráfico">✕</button>
