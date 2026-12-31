@@ -814,6 +814,14 @@
   };
 
   /* ---------- overlays ---------- */
+  /* En pantalla táctil era muy fácil mover un dibujo sin querer: apoyabas el
+     dedo para desplazar el gráfico y, si caía sobre una línea, la arrastrabas.
+     Regla nueva: los dibujos están BLOQUEADOS y solo se puede mover el que
+     está seleccionado. Un toque selecciona; recién ahí se puede arrastrar. */
+  function soloEsteEditable(id) {
+    state.editable = id || null;
+  }
+
   function overlayHandlers() {
     return {
       onDrawStart: () => { state.dibujando = true; },
@@ -821,10 +829,20 @@
         state.dibujando = false;
         const ov = e && e.overlay;
         if (ov && ov.id) registrar('crear', { id: ov.id });
+        soloEsteEditable(null);   // recién dibujado y ya protegido
         queueSave();
       },
       // Arrastrar un dibujo o uno de sus puntos: se guarda cómo estaba antes y
       // cómo quedó después, para poder deshacer ESE cambio y no el dibujo entero.
+      // Devolver true acá cancela el arrastre. Es lo que impide mover un
+      // dibujo sin querer cuando apoyás el dedo para desplazar el gráfico:
+      // primero hay que seleccionarlo.
+      onPressedMoving: (e) => {
+        const ov = e && e.overlay;
+        const bloquear = !!(ov && ov.id && state.selectedId !== ov.id);
+        if (bloquear) return true;
+        return undefined;   // undefined = "no opino", sigue el movimiento normal
+      },
       onPressedMoveStart: (e) => {
         const id = (e && e.overlay && e.overlay.id) || state.selectedId;
         if (!id) return;
@@ -860,11 +878,18 @@
       },
       onSelected: (e) => {
         const id = e && e.overlay && e.overlay.id;
-        if (id) { state.selectedId = id; openEditor(id); }
+        if (id) {
+          state.selectedId = id;
+          soloEsteEditable(id);      // este sí se puede mover, el resto no
+          openEditor(id);
+        }
       },
       onDeselected: (e) => {
         const id = e && e.overlay && e.overlay.id;
-        if (id && state.selectedId === id) { state.selectedId = null; closeEditor(); }
+        if (id && state.selectedId === id) {
+          state.selectedId = null;
+          closeEditor();
+        }
       },
     };
   }
@@ -1016,7 +1041,10 @@
     if (!rehaciendo && !state.historialAplicando) HIST.deshechos.length = 0;
     salvagePending();
     const opts = Object.assign({ name, lock: false, visible: true }, overlayHandlers(), preset || {});
-    if (!opts.mode) opts.mode = state.iman;   // el imán vale para lo que se dibuja ahora
+    // El imán es global y se cambia en caliente: NO se hereda del preset. Un
+    // dibujo guardado con 'strong_magnet' quedaba inmóvil al arrastrarlo,
+    // porque el imán fuerte congelaba el punto en la vela más cercana.
+    opts.mode = state.iman || 'normal';
     if (!opts.modeSensitivity) opts.modeSensitivity = sensIman(opts.mode);
     const id = chart.createOverlay(opts);
     if (typeof id === 'string') state.order.push(id);
@@ -1043,10 +1071,9 @@
         name: ov.name,
         points: pts,
         styles: ov.styles || null,
-        lock: !!ov.lock,
+        lock: false,   // el bloqueo es de la pantalla, no del dibujo guardado
         visible: ov.visible !== false,
         zLevel: ov.zLevel,
-        mode: ov.mode,
       });
     }
     return out;
@@ -1184,10 +1211,9 @@
         createDrawing(ov.name, {
           points: ov.points,
           styles: ov.styles || undefined,
-          lock: !!ov.lock,
+          lock: false,   // el arrastre lo controla onPressedMoving, no lock
           visible: ov.visible !== false,
           zLevel: ov.zLevel,
-          mode: ov.mode,
         });
       }
     } finally {
@@ -2959,7 +2985,7 @@
     }
     return {
       name: ov.name, points: pts, styles: ov.styles || undefined,
-      lock: !!ov.lock, visible: ov.visible !== false, zLevel: ov.zLevel, mode: ov.mode,
+      lock: !!ov.lock, visible: ov.visible !== false, zLevel: ov.zLevel,
     };
   }
 
@@ -3001,7 +3027,6 @@
         id,
         points: spec.points,
         styles: spec.styles || {},
-        lock: !!spec.lock,
         visible: spec.visible !== false,
       });
       return true;
@@ -3047,7 +3072,7 @@
         }
       }
     } finally { state.historialAplicando = false; }
-    if (state.selectedId) { try { openEditor(state.selectedId); } catch (_) {} }
+    soloEsteEditable(state.selectedId || null);
     actualizarHistorial();
     queueSave();
     return true;
@@ -3068,6 +3093,7 @@
         if (aplicarSpec(e.id, e.despues)) HIST.hechos.push(e);
       }
     } finally { state.historialAplicando = false; }
+    soloEsteEditable(state.selectedId || null);
     actualizarHistorial();
     queueSave();
     return true;
