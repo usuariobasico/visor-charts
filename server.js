@@ -2741,6 +2741,14 @@ const AR_SERIE = new Map();   // symbol -> intento (ms) para no martillar
    lámina de 100 nominales en pesos: /100 y /CCL para dejarlo en USD por nominal. */
 let corpLive = { t: 0, mapa: null };
 
+/* CEDEARs que el broker anota con su código de BYMA y no con el del papel de
+   afuera. El precio del boleto está en USD por unidad y coincide 1:1 con el
+   subyacente, así que la serie se baja del ticker de origen y se guarda acá. */
+const ALIAS = {
+  WBO: 'WB',    // Weibo (vendida 11-2026: 6,28 el papel, 6,28 en NYSE)
+  LAAC: 'LAR',  // Lithium Americas (Argentina) Corp. → Lithium Argentina AG
+};
+
 /** CCL de hoy: el que usa el servicio de cartera para valuar las ONs. Si no
     responde, cae al histórico (que puede estar unos días atrás). */
 let cclHoyCache = { t: 0, v: null };
@@ -2759,11 +2767,14 @@ async function cclHoy(fecha) {
 async function fotosON() {
   if (corpLive.mapa && Date.now() - corpLive.t < 3600 * 1000) return corpLive.mapa;
   try {
-    const r = await pedir(D912 + '/live/arg_corp', { headers: { 'user-agent': UA, accept: 'application/json' }, timeout: 12000 });
-    if (!r.ok) return corpLive.mapa || new Map();
-    const j = await r.json();
     const m = new Map();
-    for (const x of j || []) if (x && x.symbol && Number(x.c) > 0) m.set(String(x.symbol).toUpperCase(), Number(x.c));
+    // ONs (arg_corp) y bonos (arg_bonds): los BOPREAL y compañía viven en bonos
+    for (const ep of ['/live/arg_corp', '/live/arg_bonds']) {
+      const r = await pedir(D912 + ep, { headers: { 'user-agent': UA, accept: 'application/json' }, timeout: 12000 });
+      if (!r.ok) continue;
+      const j = await r.json();
+      for (const x of j || []) if (x && x.symbol && Number(x.c) > 0) m.set(String(x.symbol).toUpperCase(), Number(x.c));
+    }
     corpLive = { t: Date.now(), mapa: m };
   } catch (_) { /* se sigue con lo que haya */ }
   return corpLive.mapa || new Map();
@@ -2807,6 +2818,15 @@ async function asegurarSerieAr(symbol) {
     store.guardarVelas(symbol, '1d', bars);
     return true;
   }
+  // CEDEAR con código local distinto al del subyacente: se baja del original
+  if (ALIAS[symbol]) {
+    try {
+      await asegurarDiario(ALIAS[symbol]);
+      const bars = store.leerVelas(ALIAS[symbol], '1d', 0);
+      if (bars.length >= 2) { store.guardarVelas(symbol, '1d', bars); return true; }
+    } catch (_) { /* sigue abajo */ }
+  }
+
   // ON: sin historia pública, se guarda el cierre de hoy y la serie se arma sola
   const mapa = await fotosON();
   const px = mapa.get(String(symbol).toUpperCase());
@@ -2814,7 +2834,10 @@ async function asegurarSerieAr(symbol) {
     const hoy = new Date().toISOString().slice(0, 10);
     const ccl = await cclHoy(hoy);
     if (ccl) {
-      const usd = px / 100 / ccl;
+      // OJO: la lista en vivo mezcla unidades. Los papeles que cotizan en pesos
+      // vienen en ARS por lámina de 100 (seis cifras); los que ya cotizan en
+      // dólares vienen en USD por lámina de 100 (dos o tres cifras).
+      const usd = px >= 5000 ? px / 100 / ccl : px / 100;
       store.guardarVelas(symbol, '1d', [{ timestamp: Date.parse(hoy + 'T00:00:00Z'), open: usd, high: usd, low: usd, close: usd, volume: 0 }]);
       return true;
     }
