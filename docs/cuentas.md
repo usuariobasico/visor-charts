@@ -195,6 +195,17 @@ No hay un desplegable de broker aparte a propósito: permitiría combinaciones
 imposibles (Balanz + IOL EEUU). El broker se deduce de la cartera y se muestra
 debajo en gris (`broker: iol_arg · moneda: ARS`).
 
+### Crear una cartera desde el panel
+
+El desplegable termina en **"+ Nueva cartera…"**. Al elegirla se despliega un
+mini formulario: broker (los existentes o uno nuevo), nombre y moneda. Se crea
+con `POST /api/cuentas`, que el visor hace de proxy al servicio de cartera; el
+id se deriva del nombre (`IOL EEUU` → `iol_eeuu`) y la primera cartera de un
+broker nace como principal.
+
+Con esto un usuario que clona el repo puede arrancar de cero: no hay ninguna
+cartera predefinida ni hace falta tocar SQL.
+
 ## Deuda pendiente
 
 - La FK está **emulada con triggers**, no declarada. Una `UPDATE` sobre

@@ -2,12 +2,23 @@
 (() => {
   'use strict';
 
+  // Validación del rango guardado; RANGO_DIAS completo se define más abajo.
+  const RANGO_DIAS_PRE = { '3M': 92, '6M': 183, '1A': 365, '2A': 730, '5A': 1825, MAX: 0 };
   const state = {
     symbol: 'SPY',
     nombres: {},        // ticker -> nombre de la empresa (Yahoo, cacheado en el server)
-    range: '1A',
+    range: (() => {     // el rango elegido sobrevive a recargar
+      try {
+        const r = localStorage.getItem('visor.rango');
+        if (r && RANGO_DIAS_PRE[r] != null) return r;
+      } catch (_) {}
+      return '1A';
+    })(),
     cargado: null,       // tramo de historia realmente bajado
-    tf: '1d',           // qué representa cada vela
+    tf: (() => {
+      try { const t = localStorage.getItem('visor.tf'); if (t) return t; } catch (_) {}
+      return '1d';
+    })(),               // qué representa cada vela
     order: [],          // ids de overlays creados, en orden
     redo: [],           // dibujos borrados con deshacer, listos para rehacer
     selectedId: null,
@@ -1593,7 +1604,15 @@
     document.querySelectorAll('#timeframes button').forEach((b) => {
       b.classList.toggle('active', tfApi(b.dataset.tf) === state.tf);
     });
+    guardarRangoTf();
     await loadData();
+  }
+
+  function guardarRangoTf() {
+    try {
+      localStorage.setItem('visor.rango', state.range);
+      localStorage.setItem('visor.tf', state.tf);
+    } catch (_) {}
   }
 
   /* ---------- UI ---------- */
@@ -1619,6 +1638,7 @@
     document.querySelectorAll('#timeframes button').forEach((b) => {
       b.classList.toggle('active', tfApi(b.dataset.tf) === state.tf);
     });
+    guardarRangoTf();
     await loadData();
   }
 
@@ -4744,6 +4764,7 @@
   try {
     const guardado = localStorage.getItem('visor.rangoRes');
     if (guardado && RANGOS_RES[guardado] != null) RES.rango = guardado;
+    RES.cuenta = localStorage.getItem('visor.cuentaRes') || '';
   } catch (_) {}
   const RANGOS_RES = { '1M': 31, '6M': 183, '1A': 366, '3A': 1096, 'MAX': 0 };
 
@@ -4768,10 +4789,15 @@
   function armarCuentas(cuentas) {
     const sel = $('#irCuenta');
     if (!sel) return;
-    const querida = RES.cuenta;
+    // si la cuenta recordada ya no existe, se vuelve a "todas" en vez de quedar
+    // pidiendo una cartera fantasma
+    if (RES.cuenta && !(cuentas || []).some((c) => c.id === RES.cuenta)) {
+      RES.cuenta = '';
+      try { localStorage.removeItem('visor.cuentaRes'); } catch (_) {}
+    }
     sel.innerHTML = '<option value="">Todas las cuentas</option>' +
       (cuentas || []).map((c) => `<option value="${c.id}">${c.nombre}</option>`).join('');
-    sel.value = querida;
+    sel.value = RES.cuenta;
   }
 
   function recorteRes(puntos) {
@@ -5052,6 +5078,7 @@
       selC.value = RES.cuenta;
       selC.addEventListener('change', () => {
         RES.cuenta = selC.value;
+        try { localStorage.setItem('visor.cuentaRes', RES.cuenta); } catch (_) {}
         cargarResumen();
       });
     }
@@ -5085,19 +5112,9 @@
     pintarCartera();
     if (RES.datos) pintarResumen();
 
-    // franja global
-    const g = d.global || {};
-    const gEl = $('#iniGlobal');
-    if (gEl) {
-      const bloque = (lbl, w) => {
-        const cls = clasePct(w && w.med);
-        return `<div class="ini-g"><span class="g-lbl">${lbl}</span>
-          <span class="g-val ${cls}">${pctFmt(w && w.med)}</span>
-          <span class="g-sub">${w && w.sube != null ? `${w.sube} de ${w.n} en verde` : 'sin datos'}</span></div>`;
-      };
-      gEl.innerHTML = bloque('Día', g.dia) + bloque('5 ruedas', g.w5d) + bloque('1 mes', g.w1m);
-    }
-
+    // La franja global (día / 5 ruedas / 1 mes de todo el universo) se sacó:
+    // promediar listas distintas no dice nada útil y competía con el número
+    // real de cada lista, que es el que se usa para decidir.
     const listas = ordenarListas(d.listas || []);
     const grid = $('#iniGrid');
     if (!grid) return;
@@ -5712,7 +5729,25 @@
   }
 
   document.addEventListener('change', (e) => {
-    if (e.target && e.target.id === 'fCuenta') pintarHintCuenta();
+    if (!e.target) return;
+    if (e.target.id === 'fCuenta') {
+      if (e.target.value === '__nueva__') { abrirNuevaCartera(); return; }
+      $('#fNuevaCta').hidden = true;
+      pintarHintCuenta();
+    }
+    if (e.target.id === 'fNuevaBroker') toggleBrokerLibre();
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target || !e.target.id) return;
+    if (e.target.id === 'fNuevaCrear') crearCartera();
+    if (e.target.id === 'fNuevaCancelar') cerrarNuevaCartera(state.symbol ? undefined : undefined);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    if (e.target && (e.target.id === 'fNuevaNombre' || e.target.id === 'fNuevaBrokerLibre')) {
+      e.preventDefault();
+      crearCartera();
+    }
   });
 
   /* El formulario tiene que saber a qué CARTERA va la operación: un mismo
@@ -5758,16 +5793,90 @@
         html += '</optgroup>';
       });
     }
+    // siempre al final: sin carteras definidas es la única salida
+    html += '<option value="__nueva__">+ Nueva cartera…</option>';
     sel.innerHTML = html;
-    sel.value = actual || (lista[0] && lista[0].id) || '';
+    sel.value = actual || (lista[0] && lista[0].id) || '__nueva__';
+    if (!lista.length) abrirNuevaCartera();
     pintarHintCuenta();
   }
 
   function pintarHintCuenta() {
     const sel = $('#fCuenta'), hint = $('#fCuentaHint');
     if (!sel || !hint) return;
+    if (sel.value === '__nueva__') { hint.textContent = ''; return; }
     const c = (CUENTAS_CTA || []).find((x) => x.id === sel.value);
     hint.textContent = c ? `broker: ${c.broker} · moneda: ${c.moneda || 'ARS'}` : '';
+  }
+
+  /* --- alta de cartera desde el formulario ---
+     Con el desplegable cerrado a lo que existe en la base, un usuario nuevo no
+     podía cargar su primera operación. Acá el desplegable ofrece crearla. */
+  function abrirNuevaCartera() {
+    const box = $('#fNuevaCta');
+    if (!box) return;
+    box.hidden = false;
+    const hint = $('#fCuentaHint');
+    if (hint) hint.textContent = '';
+    const sel = $('#fNuevaBroker');
+    const lista = CUENTAS_CTA || [];
+    const brokers = [...new Set(lista.map((c) => c.broker || c.id))];
+    sel.innerHTML = brokers.map((b) => {
+      const cs = lista.filter((c) => (c.broker || c.id) === b);
+      return `<option value="${b}">${etiquetaBroker(cs)}</option>`;
+    }).join('') + '<option value="__nuevo__">+ Otro broker…</option>';
+    sel.value = brokers.length ? brokers[0] : '__nuevo__';
+    toggleBrokerLibre();
+    const nom = $('#fNuevaNombre'), h = $('#fNuevaMsg');
+    if (h) h.textContent = '';
+    if (nom) { nom.value = ''; setTimeout(() => nom.focus(), 40); }
+  }
+
+  function toggleBrokerLibre() {
+    const sel = $('#fNuevaBroker'), wrap = $('#fNuevaBrokerLibreWrap');
+    if (!sel || !wrap) return;
+    const libre = sel.value === '__nuevo__';
+    wrap.hidden = !libre;
+    if (libre) setTimeout(() => { const i = $('#fNuevaBrokerLibre'); if (i) i.focus(); }, 40);
+  }
+
+  function cerrarNuevaCartera(volverA) {
+    const box = $('#fNuevaCta');
+    if (box) box.hidden = true;
+    const sel = $('#fCuenta');
+    if (sel) {
+      const lista = CUENTAS_CTA || [];
+      sel.value = volverA || (lista[0] && lista[0].id) || '';
+    }
+    pintarHintCuenta();
+  }
+
+  async function crearCartera() {
+    const msg = $('#fNuevaMsg'), btn = $('#fNuevaCrear');
+    const nombre = (($('#fNuevaNombre') || {}).value || '').trim();
+    let broker = ($('#fNuevaBroker') || {}).value || '';
+    if (broker === '__nuevo__') broker = (($('#fNuevaBrokerLibre') || {}).value || '').trim();
+    const moneda = ($('#fNuevaMoneda') || {}).value || 'ARS';
+    if (!nombre) { if (msg) msg.textContent = 'Poné un nombre para la cartera.'; return; }
+    if (!broker) { if (msg) msg.textContent = 'Falta el broker.'; return; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Creando…'; }
+    try {
+      const d = await fetch('/api/cuentas', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre, broker, moneda }),
+      }).then((r) => r.json());
+      if (!d || d.error) throw new Error((d && d.error) || 'no se pudo crear');
+      CUENTAS_CTA = null;                       // que se vuelva a pedir
+      await cuentasParaForm();
+      const nueva = d.cuenta && d.cuenta.id;
+      $('#fNuevaCta').hidden = true;
+      pintarSelectCuenta(nueva);
+      if (msg) msg.textContent = '';
+    } catch (e) {
+      if (msg) msg.textContent = String(e.message || e);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Crear cartera'; }
+    }
   }
 
   function abrirForm(f) {
@@ -5784,6 +5893,8 @@
     $('#fMsg').textContent = '';
     $('#fGuardar').textContent = f ? 'Guardar cambios' : 'Agregar';
     totalForm();
+    const nc = $('#fNuevaCta');
+    if (nc) nc.hidden = true;
     $('#opsForm').hidden = false;
     setTimeout(() => $('#fCantidad').focus(), 30);
   }

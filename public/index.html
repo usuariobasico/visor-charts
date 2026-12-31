@@ -244,7 +244,6 @@
       </div>
     </div>
 
-    <div id="iniGlobal" class="ini-global"></div>
     <div id="iniGrid" class="ini-grid"></div>
     <div class="ini-pie" id="iniPie"></div>
   </section>
@@ -380,6 +379,29 @@
             <select id="fCuenta" name="cuenta"></select>
             <span class="ops-hint" id="fCuentaHint"></span>
           </label>
+          <div class="ops-nueva-cta" id="fNuevaCta" hidden>
+            <div class="onc-tit">Nueva cartera</div>
+            <label>Broker
+              <select id="fNuevaBroker"></select>
+            </label>
+            <label id="fNuevaBrokerLibreWrap" hidden>Nombre del broker
+              <input id="fNuevaBrokerLibre" type="text" maxlength="24" placeholder="revolut" autocomplete="off" spellcheck="false" />
+            </label>
+            <label>Nombre de la cartera
+              <input id="fNuevaNombre" type="text" maxlength="32" placeholder="IOL EEUU" autocomplete="off" spellcheck="false" />
+            </label>
+            <label>Moneda
+              <select id="fNuevaMoneda">
+                <option value="ARS">Pesos (ARS)</option>
+                <option value="USD">Dólares (USD)</option>
+              </select>
+            </label>
+            <div class="onc-acciones">
+              <span class="ops-form-msg" id="fNuevaMsg"></span>
+              <button type="button" class="btn-sec" id="fNuevaCancelar">Cancelar</button>
+              <button type="button" class="btn-prim" id="fNuevaCrear">Crear cartera</button>
+            </div>
+          </div>
         </div>
         <div class="ops-form-total" id="fTotal">—</div>
         <div class="ops-form-msg" id="fMsg"></div>

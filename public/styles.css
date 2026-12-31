@@ -748,6 +748,7 @@ body {
   background: var(--panel); border: 1px solid var(--line);
   border-radius: 12px; box-shadow: 0 30px 80px rgba(0,0,0,.6);
   padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; z-index: 5;
+  max-height: calc(100% - 28px); overflow-y: auto; overscroll-behavior: contain;
 }
 .ops-form[hidden] { display: none; }
 .ops-form h3 { margin: 0 0 2px; font-size: 15px; font-weight: 650; }
@@ -760,9 +761,31 @@ body {
 .ops-form input, .ops-form select {
   background: var(--panel-2); border: 1px solid var(--line); color: var(--txt);
   border-radius: 7px; padding: 7px 9px; font-size: 13px; font-variant-numeric: tabular-nums;
+  width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
 }
+/* el date picker de Chrome se pasa del ancho por su propio icono */
+.ops-form input[type="date"] { padding-right: 4px; }
+.ops-form-grid { min-width: 0; }
 .ops-form input:focus, .ops-form select:focus { outline: none; border-color: var(--accent); }
 .ops-hint { text-transform: none; letter-spacing: 0; font-size: 10.5px; }
+/* alta de cartera desde el propio formulario de operaciones */
+.ops-nueva-cta {
+  grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 9px;
+  background: var(--panel-2); border: 1px dashed var(--line); border-radius: 9px;
+  padding: 10px 11px;
+}
+.ops-nueva-cta[hidden] { display: none; }
+/* [hidden] pierde contra `.ops-form label { display:flex }`: hay que ganarle */
+.ops-nueva-cta label[hidden] { display: none; }
+.ops-nueva-cta .onc-tit {
+  grid-column: 1 / -1; font-size: 11px; text-transform: uppercase; letter-spacing: .3px;
+  color: var(--accent); font-weight: 600;
+}
+.ops-nueva-cta label.ancho, .ops-nueva-cta #fNuevaNombre { grid-column: auto; }
+.ops-nueva-cta .onc-acciones {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+}
+.ops-nueva-cta .onc-acciones .ops-form-msg { margin-right: auto; }
 .ops-form-total { font-size: 12px; color: var(--muted); }
 .ops-form-total b { color: var(--txt); font-variant-numeric: tabular-nums; }
 .ops-form-msg { font-size: 11.5px; color: var(--down); min-height: 14px; }

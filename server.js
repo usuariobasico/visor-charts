@@ -938,6 +938,35 @@ function carteraGet(ruta, ms = 8000) {
   });
 }
 
+/* POST al servicio de cartera: se usa para dar de alta una cartera nueva desde
+   el formulario. Devuelve {ok, datos} o {ok:false, error} con el mensaje que
+   mandó el servicio, para poder mostrarlo tal cual. */
+function carteraPost(ruta, cuerpo, ms = 8000) {
+  return new Promise((resolve) => {
+    let u;
+    try { u = new URL(CARTERA_API + ruta); } catch (_) { return resolve({ ok: false, error: 'servicio mal configurado' }); }
+    const datos = JSON.stringify(cuerpo || {});
+    const req = http.request({
+      hostname: u.hostname, port: u.port, path: u.pathname, method: 'POST', timeout: ms,
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(datos) },
+    }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (c) => { body += c; });
+      res.on('end', () => {
+        let d = null;
+        try { d = JSON.parse(body); } catch (_) {}
+        if (res.statusCode >= 200 && res.statusCode < 300) resolve({ ok: true, datos: d });
+        else resolve({ ok: false, error: (d && d.error) || `HTTP ${res.statusCode}` });
+      });
+    });
+    req.on('timeout', () => { req.destroy(); resolve({ ok: false, error: 'el servicio de cartera no contesta' }); });
+    req.on('error', (e) => resolve({ ok: false, error: String(e.message || e) }));
+    req.write(datos);
+    req.end();
+  });
+}
+
 /* ---------- costo promedio ----------
    Las operaciones vienen en pesos con el dólar implícito de ese día. Para poder
    dibujar el costo sobre el gráfico (que está en USD del subyacente) hay que
@@ -3571,9 +3600,22 @@ async function handle(req, res, url) {
 
   /* ---------- operaciones: alta, edición, baja ---------- */
   // carteras del servicio de cartera, para el desplegable del formulario
-  if (p === '/api/cuentas') {
+  if (p === '/api/cuentas' && req.method !== 'POST') {
     try { return json(res, 200, { cuentas: await cuentasDisponibles() }); }
     catch (e) { return json(res, 502, { error: String(e.message || e), cuentas: [] }); }
+  }
+
+  // alta de una cartera nueva desde el formulario de operaciones
+  if (p === '/api/cuentas' && req.method === 'POST') {
+    try {
+      const cuerpo = JSON.parse(await readBody(req));
+      const r = await carteraPost('/api/cuentas', cuerpo);
+      if (!r.ok) return json(res, 400, { error: r.error });
+      cuentasCache = { t: 0, lista: null };   // que el próximo GET la vea
+      return json(res, 201, r.datos || { ok: true });
+    } catch (e) {
+      return json(res, 400, { error: String(e.message || e) });
+    }
   }
 
   if (p === '/api/ops' && req.method === 'POST') {
