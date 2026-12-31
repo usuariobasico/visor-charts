@@ -640,12 +640,17 @@ function partesNY(ms) {
 
 /** Última rueda que ya debería estar cerrada (para saber si hay que actualizar). */
 function ruedaEsperada(ms = Date.now()) {
+  const cierreDelDia = (d) => MERCADO.cierreDelDia(d);
   let t = ms;
   for (let i = 0; i < 20; i++) {
     const { dia, minutos } = partesNY(t);
     // Día no hábil (fin de semana o feriado NYSE): retroceder.
     if (MERCADO.cierreDelDia(dia) == null) { t -= 86400000; continue; }
-    if (i === 0 && minutos < 18 * 60) { t -= 86400000; continue; }
+    // El cierre real del día (16:00 ET, 13:00 en medias ruedas) más un margen
+    // para que llegue el cierre final. Antes era un 18:00 fijo: con eso, entre
+    // las 16:00 y las 18:00 ET la última rueda se daba por no terminada y la
+    // vela de hoy no se refrescaba.
+    if (i === 0 && minutos < (cierreDelDia(dia) ?? 960) + 20) { t -= 86400000; continue; }
     return dia;
   }
   return partesNY(ms).dia;
@@ -714,14 +719,27 @@ async function asegurarDiario(symbol) {
   // la vela esperada ya guardada.
   const activo = CRIPTO(symbol) || enRueda() || enGraciaPostCierre();
   const formando = activo && ultimoDia === esperada;
-  if (!formando && n >= 60 && ultimoDia && ultimoDia >= esperada) {
+
+  // Segunda red: una vela de HOY guardada ANTES del cierre quedó con el precio
+  // de media sesión y ya no se refrescaría más (la rueda figura completa). Caso
+  // MELI: 1.455 guardado a media rueda contra 1.478,85 de cierre real, y el
+  // panel —que usa el monitor— decía +0,94% mientras el gráfico mostraba −0,68%.
+  const hoyNY = partesNY(Date.now());
+  const cierreHoy = MERCADO.cierreDelDia(hoyNY.dia);
+  const trasCierre = cierreHoy != null && hoyNY.minutos >= cierreHoy + 20;
+  const marcaBarra = Number(store.getMeta(`diario:barra:${symbol}`) || 0);
+  const cierreMs = Date.now() - Math.max(0, hoyNY.minutos - (cierreHoy + 20)) * 60000;
+  const velaDeHoyFria = trasCierre && ultimoDia === hoyNY.dia && marcaBarra < cierreMs;
+
+  if (!formando && !velaDeHoyFria && n >= 60 && ultimoDia && ultimoDia >= esperada) {
     return { source: 'base', actualizado: false };
   }
 
   // Si hay datos pero la red viene fallando, no martillamos: un intento cada 8 minutos
   // (2 minutos mientras la rueda está abierta, para la vela en formación).
-  const clave = `diario:${symbol}:intento`;
-  const esperaDiario = (enRueda() || enGraciaPostCierre()) ? 2 * 60 * 1000 : 8 * 60 * 1000;
+  const clave = velaDeHoyFria ? `diario:cierre:${symbol}` : `diario:${symbol}:intento`;
+  const esperaDiario = velaDeHoyFria ? 15 * 60 * 1000
+    : (enRueda() || enGraciaPostCierre()) ? 2 * 60 * 1000 : 8 * 60 * 1000;
   const esperaCripto = 3 * 60 * 1000;
   if (n > 0 && Date.now() - Number(store.getMeta(clave) || 0) < (CRIPTO(symbol) ? esperaCripto : esperaDiario)) {
     return { source: 'base', actualizado: false };
@@ -732,6 +750,7 @@ async function asegurarDiario(symbol) {
     // La vela del día se guarda aunque esté en formación: el upsert la actualiza
     // en cada visita, así el gráfico diario muestra el precio real del momento.
     store.guardarVelas(symbol, '1d', r.bars);
+    store.setMeta(`diario:barra:${symbol}`, Date.now());
     return { source: r.source, actualizado: true, nuevas: r.bars.length };
   } catch (e) {
     if (n > 0) return { source: 'base', actualizado: false, error: e.message };
