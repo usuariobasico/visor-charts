@@ -1325,7 +1325,7 @@ function preciosEnVivo(local, usa) {
    volumen (REF_BASKET), calculado con el último precio de las dos patas. Se usa
    la mediana y se descarta lo que se aleja ±15%, porque un papel con el .BA sin
    operar (o con el ratio desactualizado) mete un valor absurdo y corre la media.
-   Pedido de Rafa 2026-12-21: la referencia es el promedio del mercado, no el
+   Decisión de producto (2026-12-21): la referencia es el promedio del mercado, no el
    promedio de las 20 ruedas del propio papel. */
 const basketCache = { t: 0, datos: null };
 const BASKET_TTL_MS = 60 * 1000;

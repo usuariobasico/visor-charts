@@ -90,7 +90,7 @@
   // Hook de depuración (playwright y consola): no cambia nada del comportamiento.
   window.__visor = { get chart() { return chart; }, get state() { return state; } };
 
-  // Etiquetas tal como las pidió Rafa: 1h, 3h, 1d, 1s (semana), 1m (mes), 1a (año).
+  // Etiquetas de la barra: 1h, 3h, 1d, 1s (semana), 1m (mes), 1a (año).
   const TF_UI = [
     { label: '5m', api: '5m' },
     { label: '15m', api: '15m' },
@@ -238,7 +238,7 @@
   };
 
   /* ---------- volumen superpuesto al gráfico de velas ----------
-     Pedido de Rafa (2026-12-01): como en TradingView, que el volumen no se
+     Criterio de diseño (2026-12-01): como en TradingView, que el volumen no se
      lleve un panel propio. Se dibuja con indicator.draw, que recibe el ctx
      del canvas del panel de velas y permite pintar barras con escala propia
      (de 0 al máximo visible) sin tocar el eje de precios. Si se hiciera con
@@ -362,7 +362,7 @@
   }
 
   /* ---------- marcas de operación (compra / venta) ----------
-     Pedido de Rafa (2026-12-01, segunda vuelta): nada de repintar la vela.
+     Criterio de diseño (2026-12-01, segunda vuelta): nada de repintar la vela.
      Triángulo verde claro apuntando ARRIBA, debajo de la vela, el día que
      compró; triángulo rojo claro apuntando ABAJO, arriba de la vela, el día
      que vendió. Se dibujan siempre, con cualquier zoom.
@@ -3535,7 +3535,7 @@
     return out;
   }
 
-  /* Carteles BULL / BEAR sobre el panel del RSI (pedido de Rafa, 2026-12-01):
+  /* Carteles BULL / BEAR sobre el panel del RSI (criterio de diseño, 2026-12-01):
      BULL cuando RSI5 < 25 y RSI14 < 30; BEAR cuando RSI5 > 75 y RSI14 > 70.
      Se marca solo el barrido donde la condición APARECE (barra anterior no la
      cumplía), que es lo que hace legible una señal; si no, quedaría una mancha
@@ -3672,7 +3672,7 @@
   }
 
   /* Konkorde 2.0 (Blai5). Estructura según las notas del script no oficial que
-     Rafa compartió (4-jun-2023, 10-oct-2022), que siguen la descripción de
+     se usó como base (4-jun-2023, 10-oct-2022), y sigue la descripción de
      blai5.net al pie de la letra:
        - Son SEIS indicadores: cuatro de tendencia (RSI, MFI, Bandas de Bollinger
          y Estocástico) y dos de volumen: PVI (positive volume index) y NVI
@@ -3721,7 +3721,7 @@
         { key: 'n0', title: '', type: 'line' },
       ],
       calc: (lista, ind) => {
-        // FÓRMULA LITERAL del script "Blai5 Konkorde" (Pine v2) que pasó Rafa.
+        // FÓRMULA LITERAL del script "Blai5 Konkorde" (Pine v2) original.
         // Ya no hay interpretación: cada línea está copiada del original.
         const [pEmaVol, pMfi, pBB, pMult, pRsi, pEst, pEstSuav] =
           ind.calcParams || [15, 14, 25, 2, 14, 21, 3];

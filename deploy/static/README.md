@@ -75,5 +75,5 @@ Los datos son una foto. Para actualizarlos, volver a correr `bake.py` y pushear.
 Se puede automatizar con cron semanal contra el visor local:
 
 ```cron
-0 7 * * 1  cd /home/rafa/proyectos/visor-charts && python3 deploy/static/bake.py --out dist && (cd dist && git add -A && git commit -m "datos $(date +%F)" && git push)
+0 7 * * 1  cd ~/visor-charts && python3 deploy/static/bake.py --out dist && (cd dist && git add -A && git commit -m "datos $(date +%F)" && git push)
 ```
