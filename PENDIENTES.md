@@ -5,8 +5,8 @@ Cuando algo se hace, se borra de acá: el historial queda en los commits.
 
 ## En curso
 
-- **Concentración de riesgo**: peso vs aporte al riesgo por papel, papeles
-  efectivos, y bloques que se mueven juntos (correlación a un año).
+_nada abierto: la concentración de riesgo se hizo el 1-ene-2027 (columna
+riesgo, papeles efectivos y bloques correlacionados)._
 
 ## Pedido por Rafa (1-ene-2027)
 

@@ -4611,7 +4611,7 @@
   const inicioUI = {
     datos: null, cargando: false, modo: {},
     ordenListas: 'manual', ordenPapeles: 'manual',
-    ordenCartera: 'peso', ordenCarteraAsc: false, cartTodos: false, cartCuenta: '',
+    ordenCartera: 'peso', ordenCarteraAsc: false, cartTodos: false, cartCuenta: '', cartVista: 'peso',
     guardando: false, pendiente: false,
   };
 
@@ -4762,6 +4762,10 @@
   const etiquetaPapel = (t) => ALIAS_PAPEL[t] || String(t).replace(/-USD$/, '');
 
   /** Mi cartera: solo los papeles que tengo, con peso y variaciones. */
+  /** La segunda columna de la tabla puede medir plata o riesgo. En el celular
+      no entran las dos: se elige una (y el título ordena por la que se ve). */
+  const vistaCartera = () => (inicioUI.cartVista === 'riesgo' ? 'riesgo' : 'peso');
+
   function ordenarCartera(items) {
     const k = inicioUI.ordenCartera;
     const asc = !!inicioUI.ordenCarteraAsc;
@@ -4863,6 +4867,15 @@
     }).filter(Boolean);
     const totalCta = items.reduce((a, it) => a + it.valor_usd, 0);
     if (cta) items = items.map((it) => ({ ...it, peso: totalCta > 0 ? Math.round((it.valor_usd / totalCta) * 10000) / 100 : null }));
+    // El riesgo tiene que estar pegado ANTES de ordenar: si no, el orden por
+    // "riesgo" compara un campo que todavía no existe y no ordena nada.
+    const rie = (c.riesgo && c.riesgo.papeles) || {};
+    if (Object.keys(rie).length) {
+      items = items.map((it) => {
+        const r = rie[it.t];
+        return r ? { ...it, riesgo: r.riesgo, riesgoRatio: r.ratio, riesgoVol: r.vol } : it;
+      });
+    }
     items = ordenarCartera(items);
     // con una cartera elegida el encabezado muestra SU total, no el de todas
     if (cta && tot) {
@@ -4872,7 +4885,25 @@
         : `Sin posiciones en ${nom ? nom.nombre : 'esa cartera'}`;
       tot.title = 'Total de la cartera elegida en el desplegable.';
     }
+    const hayRiesgo = items.some((it) => typeof it.riesgo === 'number');
+    const modo = $('#icModo');
+    if (modo) modo.hidden = !hayRiesgo;
+    const conc = $('#icConc');
+    const rz = c.riesgo && c.riesgo.resumen;
+    if (conc) {
+      conc.hidden = !rz;
+      if (rz) {
+        conc.innerHTML = `<b>${num(rz.efectivos_peso, 0)}</b> papeles efectivos por peso · `
+          + `<b>${num(rz.efectivos_riesgo, 0)}</b> por riesgo · el top 10 hace el `
+          + `<b>${num(rz.top10_riesgo, 0)}%</b> del riesgo`
+          + (rz.cobertura < 99 ? ` · calculado sobre el ${num(rz.cobertura, 0)}% de la cartera` : '');
+        conc.title = 'Un papel efectivo es cuántos papeles iguales se comportarían como esta cartera. '
+          + 'La diferencia entre peso y riesgo muestra la concentración real.';
+      }
+    }
+
     const maxPeso = items.reduce((a, it) => Math.max(a, it.peso || 0), 1);
+    const maxRiesgo = items.reduce((a, it) => Math.max(a, it.riesgo || 0), 1);
     // en el celular 47 filas empujan todo lo demás: se corta y se despliega
     const TOPE = 12;
     const visibles = inicioUI.cartTodos ? items : items.slice(0, TOPE);
@@ -4883,9 +4914,10 @@
       const flecha = on ? `<span class="fl">${inicioUI.ordenCarteraAsc ? '▲' : '▼'}</span>` : '';
       return `<span class="${clase} head"><button type="button" class="ic-sort${on ? ' on' : ''}" data-k="${k}">${texto}${flecha}</button></span>`;
     };
+    const vista = hayRiesgo ? vistaCartera() : 'peso';
     const cabecera = `<div class="ic-row cab">
         ${th('nombre', 'Papel', 'ic-t')}
-        ${th('peso', 'Peso en cartera', 'ic-peso')}
+        ${vista === 'riesgo' ? th('riesgo', 'Riesgo', 'ic-peso') : th('peso', 'Peso en cartera', 'ic-peso')}
         ${th('dia', 'Día', 'ic-v')}
         ${th('w5d', '5R', 'ic-v')}
         ${th('w1m', '1M', 'ic-v')}
@@ -4893,13 +4925,18 @@
         ${th('valor_usd', 'Valor', 'ic-val h-val')}
       </div>`;
     cont.innerHTML = cabecera + visibles.map((it) => {
-      const ancho = Math.max(2, Math.min(100, ((it.peso || 0) / maxPeso) * 100));
-      const peso = it.peso == null ? '—' : num(it.peso, 1) + '%';
-      return `<button type="button" class="ic-row" data-t="${it.t}" title="${(it.nombre || it.t).replace(/"/g, '')} · ${num(it.cantidad, 0)} unidades · costo US$ ${num(it.costo_usd, 0)}">
+      const esRiesgo = vista === 'riesgo';
+      const valor = esRiesgo ? it.riesgo : it.peso;
+      const tope = esRiesgo ? maxRiesgo : maxPeso;
+      const ancho = Math.max(2, Math.min(100, ((valor || 0) / tope) * 100));
+      const etq = valor == null ? '—' : num(valor, 1) + '%';
+      // el multiplicador dice cuántas veces más (o menos) pesa en riesgo que en plata
+      const ratio = esRiesgo && it.riesgoRatio ? ` · ${num(it.riesgoRatio, 2)}× su peso en plata` : '';
+      return `<button type="button" class="ic-row" data-t="${it.t}" title="${(it.nombre || it.t).replace(/"/g, '')} · ${num(it.cantidad, 0)} unidades · costo US$ ${num(it.costo_usd, 0)}${ratio}">
         <span class="ic-t">${etiquetaPapel(it.t)}</span>
         <span class="ic-peso">
-          <span class="ic-bar"><span style="width:${ancho}%"></span></span>
-          <span class="ic-pct">${peso}</span>
+          <span class="ic-bar${esRiesgo ? ' ic-bar-riesgo' : ''}"><span style="width:${ancho}%"></span></span>
+          <span class="ic-pct">${etq}</span>
         </span>
         <span class="ic-v ${clasePct(it.dia)}">${pctFmt(it.dia)}</span>
         <span class="ic-v ${clasePct(it.w5d)}">${pctFmt(it.w5d)}</span>
@@ -4922,6 +4959,23 @@
       });
     });
 
+    if (modo) {
+      modo.querySelectorAll('.ic-modo-btn').forEach((b) => {
+        b.classList.toggle('on', b.dataset.vista === vista);
+        b.addEventListener('click', () => {
+          inicioUI.cartVista = b.dataset.vista;
+          // el orden sigue a la columna que se ve: si mirás riesgo, ordená por riesgo
+          inicioUI.ordenCartera = inicioUI.cartVista;
+          inicioUI.ordenCarteraAsc = false;
+          try {
+            localStorage.setItem('visor.cartVista', inicioUI.cartVista);
+            localStorage.setItem('visor.ordenCartera', JSON.stringify([inicioUI.ordenCartera, inicioUI.ordenCarteraAsc]));
+          } catch (_) {}
+          pintarCartera();
+        });
+      });
+    }
+
     const mas = $('#icVerMas');
     if (mas) mas.addEventListener('click', () => {
       inicioUI.cartTodos = !inicioUI.cartTodos;
@@ -4931,6 +4985,50 @@
     cont.querySelectorAll('button[data-t]').forEach((b) => {
       b.addEventListener('click', () => abrirPapel(b.dataset.t));
     });
+    pintarBloques(c.riesgo);
+  }
+
+  /** Bloques de papeles que se mueven juntos: 54 papeles no son 54 apuestas.
+      La barra mide el riesgo del bloque, que es lo que importa. */
+  function pintarBloques(riesgo) {
+    const card = $('#irBloques');
+    const lista = $('#blqLista');
+    if (!card || !lista) return;
+    const bloques = (riesgo && riesgo.bloques) || [];
+    if (!bloques.length) { card.hidden = true; return; }
+    const rz = riesgo.resumen || {};
+    card.hidden = false;
+    const sub = $('#irBloquesSub');
+    if (sub) {
+      sub.textContent = rz.vol ? `vol ${num(rz.vol, 1)}% · ${rz.dias} ruedas` : '';
+      sub.title = 'Volatilidad de la cartera con las correlaciones de cada papel '
+        + 'menos la de tener tantos papeles. Ventana: último año.';
+    }
+    // 35 bloques de un papel cada uno no se leen: se muestran los que juntan
+    // varios papeles o pesan de verdad, y el resto va como una sola línea
+    const grandes = bloques.filter((x) => x.n > 1 || x.riesgo >= 4).slice(0, 6);
+    const resto = bloques.filter((x) => !grandes.includes(x));
+    const restoRiesgo = resto.reduce((a, x) => a + x.riesgo, 0);
+    const restoPapeles = resto.reduce((a, x) => a + x.n, 0);
+    const filas = grandes.map((b) => {
+      const nombres = b.miembros.slice(0, 3).join(', ');
+      const mas = b.n > 3 ? ` y ${b.n - 3} más` : '';
+      const otro = b.n === 1 ? 'solo' : `${b.n} papeles`;
+      return `<div class="blq-fila">
+        <div>
+          <div class="blq-nom">${nombres}${mas} <i>· ${otro}</i></div>
+          <div class="blq-bar"><span style="width:${Math.max(2, Math.min(100, b.riesgo))}%"></span></div>
+        </div>
+        <div class="blq-num">${num(b.peso, 0)}% plata · <b>${num(b.riesgo, 0)}% riesgo</b></div>
+      </div>`;
+    });
+    if (resto.length) {
+      filas.push(`<div class="blq-fila blq-resto">
+        <div class="blq-nom">${restoPapeles} papeles que se mueven por su cuenta</div>
+        <div class="blq-num"><b>${num(restoRiesgo, 0)}% riesgo</b></div>
+      </div>`);
+    }
+    lista.innerHTML = filas.join('');
   }
 
   /* ---------- resumen de cartera al estilo Revolut ----------
@@ -5768,6 +5866,9 @@
       // la cartera elegida se recuerda entre visitas
       const cc = localStorage.getItem('visor.cartCuenta');
       if (cc) inicioUI.cartCuenta = cc;
+      // y si la segunda columna mide peso o riesgo
+      const cv = localStorage.getItem('visor.cartVista');
+      if (cv === 'riesgo' || cv === 'peso') inicioUI.cartVista = cv;
     } catch (_) {}
 
     const clickChip = (e) => {

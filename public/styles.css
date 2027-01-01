@@ -1256,3 +1256,31 @@ html.arranque-inicio body::after {
    el año abajo. Ocupa el ancho completo debajo de las dos tarjetas. */
 .ir-anos { grid-column: 1 / -1; }
 .ir-cv-anos { height: 92px; }
+
+/* Selector peso/riesgo de la tabla y línea de concentración. */
+.ic-modo {
+  display: flex; align-items: center; gap: 6px; margin: 2px 0 4px;
+  font-size: 10.5px; color: #63717f;
+}
+.ic-modo-lbl { }
+.ic-modo-btn {
+  border: 1px solid var(--line); background: none; color: var(--muted);
+  border-radius: 20px; padding: 1px 9px; font: inherit; font-size: 10.5px; cursor: pointer;
+}
+.ic-modo-btn.on { color: #cfe2ff; border-color: #2f4a70; background: #1b2534; }
+.ic-conc { font-size: 10.5px; color: #7d8fa8; margin: 0 0 2px; line-height: 1.5; }
+.ic-conc b { color: #b9c6d6; font-weight: 600; }
+.ic-bar-riesgo > span { background: #c9a227; }
+.ic-row.riesgo-dup .ic-bar-riesgo > span { background: #d4763f; }
+
+/* Bloques correlacionados. */
+.blq-lista { display: flex; flex-direction: column; gap: 5px; margin-top: 2px; }
+.blq-fila { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; font-size: 11.5px; }
+.blq-nom { color: #d3dae4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blq-nom i { font-style: normal; color: #63717f; font-size: 10.5px; }
+.blq-num { color: var(--muted); font-variant-numeric: tabular-nums; }
+.blq-num b { color: var(--txt); font-weight: 600; }
+.blq-bar { height: 4px; border-radius: 3px; background: #1d2431; margin-top: 3px; overflow: hidden; }
+.blq-bar > span { display: block; height: 100%; background: #c9a227; border-radius: 3px; }
+.blq-resto { border-top: 1px solid #1b2230; padding-top: 5px; margin-top: 2px; }
+.blq-resto .blq-nom { color: #8b96a8; }

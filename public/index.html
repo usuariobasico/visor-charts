@@ -245,6 +245,13 @@
           </div>
           <canvas class="ir-cv ir-cv-anos" id="cvAnos"></canvas>
         </div>
+        <div class="ir-card ir-bloques" id="irBloques" hidden>
+          <div class="ir-head">
+            <span class="ir-lbl">Bloques que se mueven juntos</span>
+            <span class="ir-hint" id="irBloquesSub"></span>
+          </div>
+          <div class="blq-lista" id="blqLista"></div>
+        </div>
       </div>
       <div class="ir-tip" id="irTip" hidden></div>
     </section>
@@ -258,6 +265,12 @@
           </select>
           <span class="ic-total" id="icTotal">—</span>
         </div>
+        <div class="ic-modo" id="icModo" hidden>
+          <span class="ic-modo-lbl">La columna mide</span>
+          <button type="button" class="ic-modo-btn on" data-vista="peso">peso</button>
+          <button type="button" class="ic-modo-btn" data-vista="riesgo">riesgo</button>
+        </div>
+        <div class="ic-conc" id="icConc" hidden></div>
         <div id="icGrid" class="ic-grid"></div>
       </div>
       <div class="ini-sortrow">

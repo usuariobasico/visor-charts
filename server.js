@@ -2722,6 +2722,7 @@ async function construirResumen(forzar = false) {
       // de semana el número es real, pero llamarlo "día" hace pensar que el
       // mercado se movió hoy (y llevó a buscar un error que no existía).
       sesion: sesionCartera(),
+      riesgo: riesgoCartera(filasCart),
       items: filasCart,
       cuentas: cuentasCart,
     },
@@ -3309,6 +3310,155 @@ function leerJsonRemoto(url, ms = 4000) {
     req.on('timeout', () => req.destroy(new Error('timeout')));
     req.on('error', reject);
   });
+}
+
+/* ---------- concentración de riesgo ----------
+   El peso en cartera no dice cuánto riesgo aporta cada papel: uno chico y
+   nervioso puede pesar más que uno grande y tranquilo. Con las velas diarias
+   que ya están en disco se arma la matriz de covarianzas y se reparte el
+   riesgo entre los papeles (contribución marginal: w·(Σw)/σ).
+
+   Además se agrupan los papeles por correlación: si dieciséis se mueven
+   juntos, no son dieciséis apuestas. Es el dato que el peso solo no muestra.
+
+   ⚠️ Las correlaciones son del último año: en una caída fuerte todo se
+   correlaciona más y estos bloques se comportan peor, no mejor. */
+let riesgoCache = { t: 0, clave: '', datos: null };
+const DIAS_RIESGO = 252;
+const CORR_BLOQUE = 0.55;
+
+function riesgoCartera(filas) {
+  const con = filas.filter((f) => f.valor_usd > 0);
+  const clave = con.map((f) => f.t).sort().join(',');
+  if (riesgoCache.clave === clave && Date.now() - riesgoCache.t < 3600 * 1000) return riesgoCache.datos;
+
+  const totalValor = con.reduce((a, f) => a + f.valor_usd, 0);
+  // precios diarios alineados a las mismas ruedas
+  const precios = new Map();
+  let fechas = new Set();
+  const series = [];
+  for (const f of con) {
+    let velas = [];
+    try { velas = store.leerVelas(f.t, '1d', 0) || []; } catch (_) { velas = []; }
+    if (!velas.length && ALIAS[f.t]) {
+      try { velas = store.leerVelas(ALIAS[f.t], '1d', 0) || []; } catch (_) { velas = []; }
+    }
+    const m = new Map();
+    for (const v of velas) {
+      const c = Number(v.close ?? v.c);
+      if (c > 0) m.set(new Date(Number(v.timestamp ?? v.ts)).toISOString().slice(0, 10), c);
+    }
+    if (m.size >= 40) { series.push({ t: f.t, m, valor: f.valor_usd }); for (const k of m.keys()) fechas.add(k); }
+  }
+  if (series.length < 4) return null;
+
+  const dias = [...fechas].sort().slice(-DIAS_RIESGO);
+  const val = new Map();
+  for (const s of series) {
+    const arr = [];
+    let ult = null;
+    for (const d of dias) {
+      if (s.m.has(d)) ult = s.m.get(d);
+      arr.push(ult);
+    }
+    val.set(s.t, arr);
+  }
+  // retornos diarios; lo que falta se queda en 0 (papel sin rueda ese día)
+  const rets = new Map();
+  for (const s of series) {
+    const px = val.get(s.t); const r = [];
+    for (let i = 1; i < px.length; i++) r.push(px[i] && px[i - 1] ? px[i] / px[i - 1] - 1 : 0);
+    rets.set(s.t, r);
+  }
+  const tick = series.map((s) => s.t);
+  const n = (rets.get(tick[0]) || []).length;
+  if (n < 40) return null;
+  const k = tick.length;
+  const media = tick.map((t) => rets.get(t).reduce((a, b) => a + b, 0) / n);
+  const A = 252;
+  const cov = [];
+  for (let i = 0; i < k; i++) {
+    cov.push([]);
+    for (let l = 0; l < k; l++) {
+      const ri = rets.get(tick[i]); const rl = rets.get(tick[l]);
+      let s2 = 0;
+      for (let j = 0; j < n; j++) s2 += (ri[j] - media[i]) * (rl[j] - media[l]);
+      cov[i].push((s2 / (n - 1)) * A);
+    }
+  }
+  // pesos sobre la parte de la cartera con serie
+  const sumaValor = series.reduce((a, s) => a + s.valor, 0);
+  const w = series.map((s) => s.valor / sumaValor);
+  let varP = 0;
+  for (let i = 0; i < k; i++) for (let l = 0; l < k; l++) varP += w[i] * w[l] * cov[i][l];
+  const sig = Math.sqrt(varP);
+  if (!(sig > 0)) return null;
+
+  const rc = [], vol = [], ratio = {};
+  let sumaRc = 0;
+  for (let i = 0; i < k; i++) {
+    let mrc = 0;
+    for (let l = 0; l < k; l++) mrc += w[l] * cov[i][l];
+    rc.push((w[i] * mrc) / sig);
+    sumaRc += rc[i];
+    vol.push(Math.sqrt(cov[i][i]));
+  }
+  const papeles = {};
+  for (let i = 0; i < k; i++) {
+    const rcN = sumaRc > 0 ? rc[i] / sumaRc : 0;
+    papeles[tick[i]] = {
+      riesgo: r2(rcN * 100),
+      vol: r2(vol[i] * 100),
+      ratio: w[i] > 0 ? r2(rcN / w[i]) : null,
+    };
+  }
+
+  // papeles efectivos: 1 / suma de cuadrados (peso vs riesgo)
+  const hhiPeso = w.reduce((a, x) => a + x * x, 0);
+  const rcN = rc.map((x) => (sumaRc > 0 ? x / sumaRc : 0));
+  const hhiRiesgo = rcN.reduce((a, x) => a + x * x, 0);
+  const ordenados = rcN.slice().sort((a, b) => b - a);
+  const top10 = ordenados.slice(0, 10).reduce((a, b) => a + b, 0);
+
+  // bloques: papeles que se mueven juntos (correlación ≥ CORR_BLOQUE)
+  const padre = tick.map((_, i) => i);
+  const find = (x) => { while (padre[x] !== x) { padre[x] = padre[padre[x]]; x = padre[x]; } return x; };
+  for (let i = 0; i < k; i++) {
+    for (let l = i + 1; l < k; l++) {
+      const cor = cov[i][l] / Math.sqrt(cov[i][i] * cov[l][l]);
+      if (cor >= CORR_BLOQUE) { const a = find(i), b = find(l); if (a !== b) padre[a] = b; }
+    }
+  }
+  const grupos = new Map();
+  for (let i = 0; i < k; i++) {
+    const r = find(i);
+    if (!grupos.has(r)) grupos.set(r, []);
+    grupos.get(r).push(i);
+  }
+  const bloques = [...grupos.values()].map((idx) => {
+    const peso = idx.reduce((a, i) => a + w[i], 0);
+    const riesgo = idx.reduce((a, i) => a + rcN[i], 0);
+    const miembros = idx.slice().sort((a, b) => w[b] - w[a]).map((i) => tick[i]);
+    return { lider: miembros[0], n: idx.length, peso: r2(peso * 100), riesgo: r2(riesgo * 100), miembros: miembros.slice(0, 6) };
+  }).sort((a, b) => b.riesgo - a.riesgo);
+
+  const datos = {
+    papeles,
+    resumen: {
+      efectivos_peso: Math.round((1 / hhiPeso) * 10) / 10,
+      efectivos_riesgo: Math.round((1 / hhiRiesgo) * 10) / 10,
+      top10_riesgo: r2(top10 * 100),
+      vol: r2(sig * 100),
+      vol_sin_diversificar: r2(series.reduce((a, s, i) => a + w[i] * vol[i], 0) * 100),
+      cobertura: r2((sumaValor / (totalValor || sumaValor)) * 100),
+      dias: dias.length,
+      papeles: k,
+    },
+    bloques,
+    actualizado: Date.now(),
+  };
+  riesgoCache = { t: Date.now(), clave, datos };
+  return datos;
 }
 
 /** Estado de la rueda para etiquetar la columna "día" del panel. */
