@@ -2718,6 +2718,10 @@ async function construirResumen(forzar = false) {
       dia: resumirVentana(filasCart, 'dia'),
       w5d: resumirVentana(filasCart, 'w5d'),
       w1m: resumirVentana(filasCart, 'w1m'),
+      // ¿la variación de "día" es de hoy o de la última rueda? En feriado y fin
+      // de semana el número es real, pero llamarlo "día" hace pensar que el
+      // mercado se movió hoy (y llevó a buscar un error que no existía).
+      sesion: sesionCartera(),
       items: filasCart,
       cuentas: cuentasCart,
     },
@@ -2846,7 +2850,22 @@ async function cclHoy(fecha) {
       return cclHoyCache.v;
     }
   } catch (_) { /* sigue con el histórico */ }
+  // Respaldo: el histórico, pero sólo si es reciente. Valuar con el último
+  // dólar del archivo cuando tiene meses desplaza TODAS las ONs a la vez (con
+  // el CCL de octubre, 1629,90, salían 10% arriba de su valor real). Antes que
+  // un número mal valuado, ningún número: el papel queda a costo.
+  if (cclAntiguedad(fecha) > 10) return null;
   return cclHistDe(fecha);
+}
+
+/** Antigüedad en días del CCL de respaldo para esta fecha (0 = es de ese día). */
+function cclAntiguedad(fecha) {
+  let mapa = {};
+  try { mapa = JSON.parse(fs.readFileSync(path.join(DATA, 'ccl_historico.json'), 'utf8')); } catch (_) { return 9999; }
+  let ref = null;
+  for (const k of Object.keys(mapa)) if (k <= fecha && (!ref || k > ref)) ref = k;
+  if (!ref) return 9999;
+  return Math.round((Date.parse(fecha) - Date.parse(ref)) / 864e5);
 }
 async function fotosON() {
   if (corpLive.mapa && Date.now() - corpLive.t < 3600 * 1000) return corpLive.mapa;
@@ -2912,10 +2931,17 @@ async function asegurarSerieAr(symbol) {
   }
 
   // ON: sin historia pública, se guarda el cierre de hoy y la serie se arma sola
+  // 🚨 NUNCA en un día sin rueda. La foto se guardaba con la fecha de hoy y en
+  // el feriado del 1-ene eso inventó una vela nueva (bonds +10%): el panel
+  // mostraba una ganancia de US$ 205 en un día en que no operó nadie. Si no hay
+  // rueda, la última vela que existe ya es la buena.
+  if (!MERCADO.esDiaHabil(Date.now())) return false;
   const mapa = await fotosON();
   const px = mapa.get(String(symbol).toUpperCase());
   if (px) {
-    const hoy = new Date().toISOString().slice(0, 10);
+    // el día de la rueda es el de Nueva York, no el del reloj de casa: a las
+    // 22:00 de acá ya es mañana allá
+    const hoy = MERCADO.estado().dia;
     const ccl = await cclHoy(hoy);
     if (ccl) {
       // OJO: la lista en vivo mezcla unidades. Los papeles que cotizan en pesos
@@ -3270,6 +3296,23 @@ function leerJsonRemoto(url, ms = 4000) {
     req.on('timeout', () => req.destroy(new Error('timeout')));
     req.on('error', reject);
   });
+}
+
+/** Estado de la rueda para etiquetar la columna "día" del panel. */
+function sesionCartera() {
+  const est = MERCADO.estado();
+  const hayHoy = MERCADO.esDiaHabil(Date.now());
+  let ultima = est.dia;
+  if (!hayHoy) {
+    // última rueda hacia atrás (feriados largos incluidos)
+    const d = new Date(Date.parse(est.dia + 'T12:00:00Z'));
+    for (let i = 0; i < 12; i++) {
+      d.setUTCDate(d.getUTCDate() - 1);
+      const f = d.toISOString().slice(0, 10);
+      if (MERCADO.cierreDelDia(f) != null) { ultima = f; break; }
+    }
+  }
+  return { hoy_hay_rueda: hayHoy, dia: est.dia, ultima, motivo: est.motivo || null };
 }
 
 /** mediana y porcentaje de papeles en verde para una ventana. */

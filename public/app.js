@@ -4824,7 +4824,13 @@
     if (tot) {
       const hora = new Date(c.actualizado || (inicioUI.datos && inicioUI.datos.actualizado) || Date.now())
         .toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-      tot.textContent = `${c.papeles} papeles · US$ ${num(c.total_usd, 0)} · día ${pctFmt(c.dia && c.dia.med)} · ${hora}`;
+      // en feriado o fin de semana la variación es la de la última rueda: decir
+      // "día" ahí confunde (parece que el mercado se movió hoy)
+      const ses = c.sesion || {};
+      const etiquetaDia = ses.hoy_hay_rueda === false && ses.ultima
+        ? `últ. rueda ${ses.ultima.slice(8, 10)}/${ses.ultima.slice(5, 7)}`
+        : 'día';
+      tot.textContent = `${c.papeles} papeles · US$ ${num(c.total_usd, 0)} · ${etiquetaDia} ${pctFmt(c.dia && c.dia.med)} · ${hora}`;
       if (c.ejemplo) {
         tot.textContent = `${c.papeles} papeles de ejemplo · US$ ${num(c.total_usd, 0)} · día ${pctFmt(c.dia && c.dia.med)}`;
         tot.title = 'Cartera ficticia de la demo: no son posiciones reales de nadie.';
