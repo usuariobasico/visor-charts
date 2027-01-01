@@ -92,6 +92,23 @@ La imagen agrega `python3` y `yfinance`, que el servidor usa para las velas
 horarias, los precios en pesos de los CEDEARs y el calendario de balances. Los
 datos viven en el volumen `visor-data`: si lo borrás, la app rearma su caché.
 
+### Instalarlo como app
+
+La interfaz trae manifiesto, iconos y un service worker chico, así que puede
+vivir en la pantalla de inicio como una app: icono propio, sin barra de
+direcciones y sin buscar pestañas.
+
+- **Android / Chrome o Brave en la compu:** abrir la URL y usar *Instalar app*.
+- **iPhone / iPad:** Safari → Compartir → *Añadir a pantalla de inicio*.
+- **Escritorio:** el icono de instalar aparece en la barra de direcciones.
+
+Un detalle que es regla del navegador, no nuestra: para ofrecer la instalación
+hace falta un **origen seguro** — `https://` o `localhost`. En
+`http://192.168.x.x` Chrome no la ofrece. Para el celular, poné el servidor
+detrás de un nombre HTTPS: si usás Tailscale,
+`tailscale serve --bg 8787` te da `https://<máquina>.<tailnet>.ts.net` con
+certificado válido y sin exponer nada a internet.
+
 ### Configuración
 
 Todo por variables de entorno (ver `.env.example`):

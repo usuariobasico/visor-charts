@@ -263,8 +263,13 @@ def main() -> int:
 
     print("· copiando public/")
     for item in PUBLIC.iterdir():
+        if item.name.endswith(('.bak', '.bak2')) or '.bak-' in item.name:
+            continue          # respaldos del editor, no van al repo
         if item.is_file():
             shutil.copy2(item, out / item.name)
+        elif item.is_dir():
+            # icons/: si no se copia, la demo queda sin icono instalable
+            shutil.copytree(item, out / item.name, dirs_exist_ok=True)
 
     if reusar:
         print("· reusando los datos ya horneados")

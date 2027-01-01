@@ -17,6 +17,17 @@
   } catch (_) {}
 </script>
 <link rel="stylesheet" href="styles.css?v=20261230-total" />
+
+<!-- App instalable (PWA): icono propio, sin barra del navegador.
+     Requiere HTTPS o localhost; en http://<ip> los navegadores no la ofrecen. -->
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#0b0f16" />
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Visor" />
 </head>
 <body>
   <header class="topbar">
@@ -413,5 +424,14 @@
       </form>
     </div>
   </div>
+<script>
+  /* El service worker es lo que hace que el icono se pueda instalar en Android
+     y que, con el servidor apagado, abra el caparazón en vez de un error. */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+</script>
 </body>
 </html>

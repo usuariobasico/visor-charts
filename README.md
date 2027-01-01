@@ -96,6 +96,23 @@ The image adds `python3` and `yfinance`, which the server uses for hourly bars,
 CEDEAR prices in pesos and the earnings calendar. Data lives in the
 `visor-data` volume — delete it and the app rebuilds its cache.
 
+### Install it as an app
+
+The UI ships a web app manifest, icons and a small service worker, so it can
+live on your home screen like a native app: its own icon, no address bar, no
+tab hunting.
+
+- **Android / desktop Chrome or Brave:** open the URL and use *Install app*.
+- **iPhone / iPad:** Safari → Share → *Add to Home Screen*.
+- **Desktop:** the install icon appears in the address bar.
+
+One catch, and it is the browser's rule, not ours: installability needs a
+**secure origin** — `https://` or `localhost`. On `http://192.168.x.x` Chrome
+will not offer it. For a phone, put the server behind an HTTPS name: if you are
+on Tailscale, `tailscale serve --bg 8787` gives you
+`https://<machine>.<tailnet>.ts.net` with a valid certificate and nothing
+exposed to the internet.
+
 ### Configuration
 
 Everything through environment variables (see `.env.example`):
