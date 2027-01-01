@@ -5152,6 +5152,55 @@
     RES.hit.set(cv, { paso, n, filas, w, h, tipo: 'barras' });
   }
 
+  /** Rendimiento año por año: una barra por año desde el índice TWR. */
+  function irAnos(cv, filas) {
+    const { ctx, w, h } = irCtx(cv);
+    if (!filas || !filas.length) {
+      ctx.fillStyle = '#63717f';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('sin datos en este período', 4, h / 2);
+      return;
+    }
+    const arriba = 16, abajo = 26;
+    const alto = h - arriba - abajo;
+    let maxAbs = 0;
+    for (const f of filas) maxAbs = Math.max(maxAbs, Math.abs(f.pct || 0));
+    if (!(maxAbs > 0)) maxAbs = 1;
+    const y0 = arriba + alto / 2;
+    const paso = w / filas.length;
+    const ancho = Math.max(10, Math.min(46, paso * 0.5));
+    const escala = (alto / 2) / maxAbs;
+
+    ctx.strokeStyle = 'rgba(139,150,168,.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, Math.round(y0) + .5);
+    ctx.lineTo(w, Math.round(y0) + .5);
+    ctx.stroke();
+
+    ctx.font = '600 10.5px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    filas.forEach((f, i) => {
+      const v = f.pct || 0;
+      const x = paso * (i + 0.5);
+      const altoBarra = Math.max(1.5, Math.abs(v) * escala);
+      ctx.fillStyle = v >= 0 ? '#26a69a' : '#ef5350';
+      if (v >= 0) ctx.fillRect(x - ancho / 2, y0 - altoBarra, ancho, altoBarra);
+      else ctx.fillRect(x - ancho / 2, y0, ancho, altoBarra);
+      // % arriba (o abajo) de la barra y el año debajo del eje
+      const etq = (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v), 1) + '%';
+      ctx.fillStyle = v >= 0 ? '#7fd8c4' : '#f08a88';
+      const ty = v >= 0 ? y0 - altoBarra - 5 : y0 + altoBarra + 11;
+      ctx.fillText(etq, x, Math.max(10, Math.min(h - abajo + 3, ty)));
+      ctx.fillStyle = f.parcial ? '#5f6b7c' : '#8b96a8';
+      ctx.font = '10.5px ui-sans-serif, system-ui, sans-serif';
+      ctx.fillText(f.parcial ? f.año + '*' : String(f.año), x, h - 4);
+      ctx.font = '600 10.5px ui-sans-serif, system-ui, sans-serif';
+    });
+    ctx.textAlign = 'start';
+    RES.hit.set(cv, { tipo: 'barras', paso, n: filas.length, filas: filas.map((f) => ({ d: f.pct, f: String(f.año) })), w, h });
+  }
+
   function pintarResumen() {
     const sec = $('#iniResumen');
     const d = RES.datos;
@@ -5272,11 +5321,56 @@
       c2.ctx.fillText('sin datos de riesgo', 4, c2.h / 2);
     }
 
+    // --- rendimiento año por año ---
+    // cada año se mide con el índice TWR: se toma el valor del índice en la
+    // última rueda del año contra la última del año anterior, así los aportes
+    // no se cuelan como rendimiento
+    let porAnio = [];
+    let cagr = null;
+    if (ri) {
+      // un año con menos de ~11 meses de datos no es comparable con uno entero
+      const meses = new Map();
+      for (const p of puntos) {
+        const a = p.f.slice(0, 4);
+        if (!meses.has(a)) meses.set(a, []);
+        meses.get(a).push(p.f);
+      }
+      const ultimoDe = new Map();
+      puntos.forEach((p, i) => ultimoDe.set(p.f.slice(0, 4), i));
+      const completo = (a) => {
+        const fs = meses.get(a) || [];
+        if (!fs.length) return false;
+        return fs[0] <= a + '-02-01' && fs[fs.length - 1] >= a + '-12-15';
+      };
+      let previo = ri[0];
+      for (const [anio, idx] of [...ultimoDe.entries()].sort()) {
+        const fin = ri[idx];
+        if (previo > 0 && fin > 0) {
+          porAnio.push({ año: anio, pct: (fin / previo - 1) * 100, parcial: !completo(anio) });
+        }
+        previo = fin;
+      }
+      // anualizado del período (TIR geométrica): cuánto rinde por año el tramo
+      const dias = (Date.parse(puntos[puntos.length - 1].f) - Date.parse(puntos[0].f)) / 864e5;
+      const crec = ri[ri.length - 1] / ri[0];
+      if (dias > 60 && crec > 0) cagr = (Math.pow(crec, 365 / dias) - 1) * 100;
+    }
+    irAnos($('#cvAnos'), porAnio);
+    const subAnos = $('#irAnosSub');
+    if (subAnos) {
+      const asterisco = porAnio.some((x) => x.parcial) ? ' · * año incompleto' : '';
+      subAnos.textContent = (cagr == null ? ''
+        : `promedio ${cagr > 0 ? '+' : '−'}${num(Math.abs(cagr), 1)}% anual`) + asterisco;
+    }
+
     // chips: los cuatro números, en una línea que no molesta
     const chips = $('#irChips');
     if (chips) {
       const firma = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v), 1) + '%';
       const partes = [];
+      if (cagr != null) {
+        partes.push(`Anual <b class="${cagr >= 0 ? 'ir-up' : 'ir-down'}">${cagr > 0 ? '+' : '−'}${num(Math.abs(cagr), 1)}%</b>`);
+      }
       if (ddSerie) {
         partes.push(`Peor caída <b class="ir-down">${firma(ddMax)}</b>`);
         partes.push(`Hoy <b class="${ddHoy < -0.05 ? 'ir-down' : ''}">${firma(ddHoy)}</b>`);

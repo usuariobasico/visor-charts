@@ -1251,3 +1251,8 @@ html.arranque-inicio body::after {
 }
 .ir-chips b { color: var(--txt); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ir-chips:empty { display: none; }
+
+/* Rendimiento año por año: una barra por año, verde o roja, con el % arriba y
+   el año abajo. Ocupa el ancho completo debajo de las dos tarjetas. */
+.ir-anos { grid-column: 1 / -1; }
+.ir-cv-anos { height: 92px; }
