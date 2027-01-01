@@ -3053,6 +3053,10 @@ async function serieCartera(cuenta) {
   let realizadoAcum = 0;
   const ultimo = new Map();   // chart -> último cierre conocido
   let compras = 0, ventas = 0, iOp = 0, previo = null, divAcum = 0, iDiv = 0;
+  // Índice TWR (retorno ponderado por tiempo): encadena el retorno de cada
+  // rueda quitando el aporte de ese día. Es el número que dice cómo se comportó
+  // la cartera, sin que la plata que entró o salió lo mueva. Arranca en 1.
+  let twr = 1, vPrev = null, aPrev = null;
   const puntos = [];
 
   for (const f of eje) {
@@ -3106,10 +3110,19 @@ async function serieCartera(cuenta) {
     let costoVivoPunto = 0;
     for (const [t, q] of cant) if (q > 0) costoVivoPunto += costo.get(t) || 0;
     const noRealPunto = valor - costoVivoPunto;
+    // el flujo del día entra al cierre: se descuenta del valor de ayer para no
+    // contarlo como rendimiento
+    if (vPrev != null) {
+      const base = vPrev + (aportes - aPrev);
+      if (base > 0 && valor > 0) twr *= valor / base;
+    }
+    vPrev = valor; aPrev = aportes;
+
     puntos.push({
       f,
       v: r2(valor),
       a: r2(aportes),
+      ri: Math.round(twr * 1e8) / 1e8,
       r: r2(resultado),
       // con aportes casi en cero (después de vender todo) el porcentaje explota
       // y dibuja picos de miles por ciento: mejor sin dato que con ruido

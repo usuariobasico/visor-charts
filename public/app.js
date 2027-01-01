@@ -5196,22 +5196,98 @@
     const lg = $('#irLeyendaValor');
     if (lg) lg.hidden = !hayAportes;
 
+    // --- riesgo: TWR, caída desde el máximo, volatilidad y Sharpe ---
+    // El número grande es el retorno ponderado por tiempo: se encadena el
+    // retorno de cada rueda descontando el aporte de ese día, así la plata que
+    // entra no se cuenta como rendimiento. El de siempre (sobre lo aportado)
+    // queda abajo, chico: responde otra pregunta y no se esconde.
+    const hayIndice = puntos.every((p) => Number.isFinite(p.ri) && p.ri > 0);
+    const ri = hayIndice ? puntos.map((p) => p.ri) : null;
+    const baseRi = ri ? ri[0] : null;
+    const twrPct = ri ? ri.map((x) => (x / baseRi - 1) * 100) : null;
+    const pctTwr = twrPct ? twrPct[twrPct.length - 1] : null;
+
+    // caída desde el máximo: cada punto contra el pico que hubo hasta ahí
+    let ddSerie = null, ddMax = 0, ddHoy = 0;
+    if (ri) {
+      let pico = ri[0];
+      ddSerie = ri.map((x) => {
+        if (x > pico) pico = x;
+        const dd = (x / pico - 1) * 100;
+        if (dd < ddMax) ddMax = dd;
+        ddHoy = dd;
+        return dd;
+      });
+    }
+
+    // volatilidad y Sharpe sobre los retornos diarios del índice
+    let vol = null, sharpe = null;
+    if (ri && ri.length > 3) {
+      const rets = [];
+      for (let i = 1; i < ri.length; i++) rets.push(ri[i] / ri[i - 1] - 1);
+      const media = rets.reduce((a, b) => a + b, 0) / rets.length;
+      const varianza = rets.reduce((a, b) => a + (b - media) ** 2, 0) / rets.length;
+      vol = Math.sqrt(varianza * 252) * 100;
+      // sin tasa libre de riesgo: es el Sharpe "crudo", comparable contra sí mismo
+      if (vol > 0.01) sharpe = (media * 252) / (vol / 100);
+    }
+
     // --- rendimiento ---
     const rEl = $('#irRend');
+    const valorTwr = pctTwr == null ? pctPeriodo : pctTwr;
     if (rEl) {
-      const cls = pctPeriodo == null ? '' : pctPeriodo >= 0 ? 'ir-up' : 'ir-down';
-      rEl.innerHTML = `<span class="${cls}">${pctPeriodo == null ? '—' : (pctPeriodo > 0 ? '+' : pctPeriodo < 0 ? '−' : '') + num(Math.abs(pctPeriodo), 2) + '%'}</span>`;
+      const cls = valorTwr == null ? '' : valorTwr >= 0 ? 'ir-up' : 'ir-down';
+      rEl.innerHTML = `<span class="${cls}">${valorTwr == null ? '—' : (valorTwr > 0 ? '+' : valorTwr < 0 ? '−' : '') + num(Math.abs(valorTwr), 2) + '%'}</span>`;
     }
-    // la curva arranca en 0 al inicio del período: así el último punto es,
-    // exactamente, el porcentaje que muestra el número grande
-    const base = primero.r || 0;
+    const alt = $('#irRendAlt');
+    if (alt) {
+      const cls = pctPeriodo == null ? '' : pctPeriodo >= 0 ? 'ir-up' : 'ir-down';
+      alt.innerHTML = pctPeriodo == null ? ''
+        : `contando aportes: <b class="${cls}">${pctPeriodo > 0 ? '+' : pctPeriodo < 0 ? '−' : ''}${num(Math.abs(pctPeriodo), 2)}%</b>`;
+    }
+
+    // la curva del rendimiento también pasa a ser la del TWR (la que explica el
+    // número grande); si el servidor no manda el índice, sigue como antes
     const conPct = puntos.filter((p) => (ult.a || 0) > 500);
-    const pcts = conPct.map((p) => (((p.r || 0) - base) / ult.a) * 100);
+    const pcts = twrPct ? conPct.map((p) => (p.ri / baseRi - 1) * 100)
+      : conPct.map((p) => (((p.r || 0) - (primero.r || 0)) / ult.a) * 100);
+    const signo = (pctTwr == null ? (pctPeriodo || 0) : pctTwr) >= 0;
     irLinea($('#cvRend'), pcts, conPct.map((p) => p.f), {
       cero: true,
-      color: (pctPeriodo || 0) >= 0 ? '#3fbf7f' : '#e05a5a',
-      relleno: (pctPeriodo || 0) >= 0 ? 'rgba(63,191,127,.25)' : 'rgba(224,90,90,.25)',
+      color: signo ? '#3fbf7f' : '#e05a5a',
+      relleno: signo ? 'rgba(63,191,127,.25)' : 'rgba(224,90,90,.25)',
     });
+
+    // franja de caída: siempre bajo cero, roja, sin suavizar
+    const cvDD = $('#cvDD');
+    if (cvDD && ddSerie) {
+      const filtrados = puntos.map((p, i) => ({ f: p.f, dd: ddSerie[i] }));
+      irLinea(cvDD, filtrados.map((x) => x.dd), filtrados.map((x) => x.f), {
+        color: '#e05a5a', relleno: 'rgba(224,90,90,.18)',
+      });
+    } else if (cvDD) {
+      const c2 = irCtx(cvDD);
+      c2.ctx.fillStyle = '#63717f';
+      c2.ctx.font = '11px system-ui, sans-serif';
+      c2.ctx.fillText('sin datos de riesgo', 4, c2.h / 2);
+    }
+
+    // chips: los cuatro números, en una línea que no molesta
+    const chips = $('#irChips');
+    if (chips) {
+      const firma = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v), 1) + '%';
+      const partes = [];
+      if (ddSerie) {
+        partes.push(`Peor caída <b class="ir-down">${firma(ddMax)}</b>`);
+        partes.push(`Hoy <b class="${ddHoy < -0.05 ? 'ir-down' : ''}">${firma(ddHoy)}</b>`);
+      }
+      if (vol != null && isFinite(vol)) partes.push(`Vol <b>${num(vol, 1)}%</b>`);
+      if (sharpe != null && isFinite(sharpe)) {
+        const st = (sharpe < 0 ? '−' : '') + num(Math.abs(sharpe), 2);
+        partes.push(`Sharpe <b class="${sharpe < 0 ? 'ir-down' : ''}">${st}</b>`);
+      }
+      chips.innerHTML = partes.length ? partes.map((x) => `<span>${x}</span>`).join('') : '';
+    }
 
     // --- resultado por rueda (últimas 21 ruedas del período) ---
     const conRueda = puntos.filter((p) => p.d != null).slice(-21);
