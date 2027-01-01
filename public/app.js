@@ -5019,6 +5019,14 @@
     }
     let min = Math.min.apply(null, valores);
     let max = Math.max.apply(null, valores);
+    // la segunda serie comparte escala: si no entra en el min/max, se sale del
+    // canvas y la línea punteada aparece cortada
+    const extra = o.extra && o.extra.valores && o.extra.valores.length === n ? o.extra : null;
+    if (extra) {
+      for (const v of extra.valores) {
+        if (Number.isFinite(v)) { min = Math.min(min, v); max = Math.max(max, v); }
+      }
+    }
     if (o.cero) { min = Math.min(min, 0); max = Math.max(max, 0); }
     if (!(max > min)) { max = min + 1; min -= 1; }
     const arriba = 8, abajo = 4, izq = 1, der = 1;
@@ -5037,6 +5045,34 @@
     ctx.closePath();
     ctx.fillStyle = grad;
     ctx.fill();
+
+    // serie punteada: el dinero aportado. Va primero para que la línea del
+    // valor quede arriba suyo.
+    if (extra) {
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = extra.color || 'rgba(139,150,168,.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(extra.valores[0]));
+      for (let i = 1; i < n; i++) ctx.lineTo(X(i), Y(extra.valores[i]));
+      ctx.stroke();
+      ctx.restore();
+      // marcas donde entró o salió plata: un punto en cada escalón del aporte
+      ctx.save();
+      ctx.fillStyle = extra.puntos || '#8b96a8';
+      for (let i = 0; i < n; i++) {
+        const prev = i === 0 ? extra.valores[0] : extra.valores[i - 1];
+        // sólo los movimientos que se ven: una marca por cada compra chica
+        // llenaba el gráfico de puntos y no aportaba nada
+        if (Math.abs((extra.valores[i] || 0) - (prev || 0)) >= 300) {
+          ctx.beginPath();
+          ctx.arc(X(i), Y(extra.valores[i]), 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
 
     // línea
     ctx.beginPath();
@@ -5067,7 +5103,8 @@
     ctx.fillStyle = color;
     ctx.fill();
 
-    RES.hit.set(cv, { X, n, valores, fechas, Y, w, h, tipo: 'linea' });
+    RES.hit.set(cv, { X, n, valores, fechas, Y, w, h, tipo: 'linea',
+                   extra: extra ? extra.valores : null, extraLbl: extra ? extra.etiqueta : null });
   }
 
   function irBarras(cv, filas) {
@@ -5142,7 +5179,16 @@
         `<span class="ir-sub ${cls}">${flecha} US$ ${num(Math.abs(dTotal), 0)}` +
         (pctPeriodo == null ? '' : ` (${num(Math.abs(pctPeriodo), 1)}%)`) + '</span>';
     }
-    irLinea($('#cvValor'), puntos.map((p) => p.v), puntos.map((p) => p.f), {});
+    // Dos líneas: lo que vale la cartera (llena) y la plata que pusiste
+    // (punteada). Si entró un aporte, la llena sube aunque el mercado no: la
+    // punteada lo explica sin que haya que leer los números.
+    const aportes = puntos.map((p) => p.a);
+    const hayAportes = aportes.some((a, i) => i > 0 && Math.abs((a || 0) - (aportes[0] || 0)) > 1);
+    irLinea($('#cvValor'), puntos.map((p) => p.v), puntos.map((p) => p.f), {
+      extra: { valores: aportes, color: 'rgba(139,150,168,.9)', etiqueta: 'aportado' },
+    });
+    const lg = $('#irLeyendaValor');
+    if (lg) lg.hidden = !hayAportes;
 
     // --- rendimiento ---
     const rEl = $('#irRend');
@@ -5232,6 +5278,9 @@
       const f = g.fechas[i];
       const v = g.valores[i];
       texto = `<div class="t-f">${irFecha(f)}</div><div class="t-v">${num(v, 2)}</div>`;
+      if (g.extra) {
+        texto += `<div class="t-f">aportado ${num(g.extra[i], 0)}</div>`;
+      }
     } else {
       const i = Math.max(0, Math.min(g.n - 1, Math.floor(x / Math.max(1, g.paso))));
       const f = g.filas[i];

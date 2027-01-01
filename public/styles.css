@@ -1228,3 +1228,11 @@ html.arranque-inicio body::after {
 .ir-ajuste { color: var(--muted) !important; font-weight: 500 !important; }
 
 .ir-fila[hidden] { display: none !important; }
+
+/* Leyenda del gráfico de valor: la línea llena es el mercado y la punteada es
+   la plata que pusiste. Sin esto, un aporte se lee como si el mercado hubiera
+   subido. */
+.ir-leyenda { display: flex; gap: 14px; padding: 2px 2px 0; font-size: 11px; color: #8b96a8; }
+.ir-lg { display: inline-flex; align-items: center; gap: 5px; }
+.ir-lg i { width: 16px; height: 0; border-top: 2px solid #3fbf7f; display: inline-block; }
+.ir-lg-aporte i { border-top: 2px dashed #8b96a8; }
