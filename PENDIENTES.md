@@ -46,6 +46,15 @@ Para sumar:
   indicadores nuevos.
 - **Mover y ocultar paneles** sin apagar el indicador.
 
+## Concentración de riesgo (hecho el 1-ene-2027, falta afinar)
+
+- **Ventana y umbral configurables**: hoy están fijos en el código
+  (`DIAS_RIESGO = 252` y `CORR_BLOQUE = 0.55`). Para otro usuario del repo
+  puede no ser lo que quiere: conviene exponerlos en la tarjeta.
+- **Cobertura**: si faltan series de precios, el cálculo cubre solo una parte
+  de la cartera. Ya se avisa en la línea de resumen; falta que se pueda ver
+  qué papeles quedaron fuera.
+
 ## Otros pendientes ya anotados
 
 - **Depósitos y retiros reales**: hoy "aportes" es compra − venta, no un
